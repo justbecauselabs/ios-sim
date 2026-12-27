@@ -1,31 +1,178 @@
-# ios-utils
+<p align="center">
+  <img src="assets/banner.svg" alt="ios-utils: one small pool of iOS simulators, shared by all your coding agents" width="100%">
+</p>
 
-Shared iOS tooling for people and agents working on one Mac.
+Run several coding agents on one Mac and each one wants its own iOS simulator.
+They tap through each other's apps, start builds on top of each other, and use up
+the Mac's CPU and memory.
 
-- [ios-sim](skills/ios-sim/SKILL.md) builds Apple apps and runs iOS simulators
-  without agents interfering with each other or exhausting the Mac: a pool of slim
-  simulators to reserve and free, limits on builds and boots, and UI helpers.
+`ios-utils` gives them one small pool to share. An agent reserves a simulator,
+uses it, and frees it for the next one. It is a set of bash scripts, plus an
+[agent skill](skills/ios-sim/SKILL.md) that teaches your agents to use them.
 
-## Install
+- **A shared pool.** The scripts let only the agent that reserved a simulator boot
+  it and drive it.
+- **Slim simulators.** Background services that most apps don't need are turned
+  off the first time a simulator boots.
+- **Limits you set.** You choose how many simulators exist, how many run at once,
+  and how much memory stays free.
+- **Helpers for common jobs.** Install, launch, tap, type, take a screenshot, open
+  a link, grant a permission, send a push, read logs.
 
-Each tool is an agent skill with its scripts beside it. Clone the repository
-once, then link its skills into `~/.agents/skills` and `~/.claude/skills`:
+## What it saves
+
+<img src="assets/slimming.svg" alt="Before and after slimming. One simulator goes from 3.9 GB of memory to 1.3 GB, and from about 300 processes to 106. Four simulators would go from 15.6 GB to 5.2 GB." width="100%">
+
+| One iPhone 17 simulator | Before | After |
+| --- | --- | --- |
+| Memory | 3.9 GB | 1.3 GB |
+| Processes | about 300 | 106 |
+
+<sub>Measured on an M5 MacBook with 32 GB, iOS 27.2 and simslim 0.16.0, with
+`simslim measure` 2 minutes after opening Settings. The totals for several
+simulators multiply the result for one.</sub>
+
+## Quick start
+
+You need an Apple silicon Mac with Xcode and [Homebrew](https://brew.sh).
 
 ```sh
-./scripts/link-skills.sh --dry-run   # list what it would link and remove
+brew install jq xcbeautify cameroncooke/axe/axe mobai-app/tap/simslim
+git clone https://github.com/justbecauselabs/ios-utils
+cd ios-utils
 ./scripts/link-skills.sh
 ```
 
-The links point at the checkout, so `git pull` updates them. The script removes
-its own links to skills that are gone, and never replaces a real folder or a link
-that points elsewhere. Pass directories as arguments to use those instead.
+The last command links the skill into `~/.agents/skills` and `~/.claude/skills`.
+Add `--dry-run` to see what it would do first. The links point at your clone, so
+`git pull` updates them.
 
-The scripts also run on their own, from any path. [Setup](skills/ios-sim/references/setup.md)
-lists the tools to install and the settings.
+Then ask an agent to do something in your app's repository:
 
-## Development
+> Build the app, open it on a simulator, and send me a screenshot of the settings
+> screen in dark mode.
+
+## How it works
+
+<img src="assets/pool.svg" alt="Three agents each hold one simulator in a pool of four. Two are booted, the third agent waits to boot its own, and the fourth simulator is free." width="100%">
+
+Nobody owns a simulator. An agent holds one until it frees it:
+
+<img src="assets/lifecycle.svg" alt="Reserve, boot, drive, free. A simulator unused for 10 minutes can be shut down to make room, and after 30 minutes it can go to an agent that is waiting." width="100%">
+
+In a terminal, that is:
 
 ```sh
-python3 -m unittest discover -s tests   # stubbed; runs on macOS and Linux
-bash tests/smoke.sh                     # real simulator; macOS only
+S=~/.agents/skills/ios-sim/scripts
+
+UDID=$($S/sim-pool.sh reserve)     # or: reserve ipad
+$S/sim-boot.sh "$UDID"             # waits until there is room
+
+export SIM_BUNDLE=com.example.app
+$S/sim-ui.sh install_app path/to/App.app
+$S/sim-ui.sh launch_app
+$S/sim-ui.sh tap_id login-button
+$S/sim-ui.sh shot after-login      # prints the screenshot's path
+
+$S/sim-pool.sh free
 ```
+
+Run these from your app's Git checkout, because a reservation belongs to a
+checkout. Agents that share one checkout each set their own `IOS_SIM_OWNER`.
+
+### What happens on a boot
+
+```mermaid
+flowchart LR
+    start([sim-boot.sh]) --> mine{Did you<br>reserve it?}
+    mine -- no --> refused[Refused]
+    mine -- yes --> cap{Fewer than<br>2 booted?}
+    cap -- yes --> memory{5.5 GB<br>free?}
+    memory -- yes --> boot[Slim it if needed,<br>then boot]
+    cap -- no --> wait[Shut down idle ones<br>and check again]
+    memory -- no --> wait
+    wait --> cap
+    wait -- after 20 minutes --> later[Exit 75:<br>try again later]
+```
+
+### Agents decide what is in the pool
+
+An agent that needs another device, or a service that slimming turns off, can
+change the pool:
+
+```sh
+$S/sim-pool.sh list
+$S/sim-pool.sh delete <UDID>
+$S/sim-pool.sh add --device "iPhone 17 Pro" --keep health,pim
+```
+
+The pool never grows past its maximum size. `delete` refuses a simulator that
+another agent holds. It also refuses one that you put in the pool yourself.
+
+### Builds take turns
+
+`xcb.sh` takes the same arguments as `xcodebuild` and runs one build at a time
+across every repository on the Mac. It prints warnings and errors, and saves the
+full log to a file.
+
+```sh
+$S/xcb.sh -workspace App.xcworkspace -scheme App \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/iOS build
+```
+
+### Slimming
+
+[simslim](https://github.com/MobAI-App/simslim) turns off background services
+inside the simulator, and they stay off until you undo it.
+
+App Store, push, photo, iCloud, keychain sync and universal link services stay on.
+Some iOS features don't work on a slim simulator. [The setup guide](skills/ios-sim/references/setup.md#slimming)
+lists them and shows how to keep the ones your app needs.
+
+## Settings
+
+Put your Mac's settings in `~/.config/ios-sim/config`. For example, a Mac with
+64 GB of memory might use:
+
+```
+IOS_SIM_POOL_SIZE=8
+IOS_SIM_CAP=5
+IOS_SIM_RESERVE_MB=8192
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `IOS_SIM_POOL_SIZE` | `4` | Most simulators in the pool |
+| `IOS_SIM_CAP` | `2` | Most simulators booted at once |
+| `IOS_SIM_NEED_MB` | `1536` | Free memory that one more simulator needs |
+| `IOS_SIM_RESERVE_MB` | `4096` | Free memory to keep on top of that |
+| `IOS_SIM_IDLE_MINUTES` | `10` | Unused for this long, a simulator can be shut down |
+| `IOS_SIM_LEASE_MINUTES` | `30` | Unused for this long, it can go to another agent |
+| `IOS_SIM_WAIT` | `1200` | Seconds to wait for a simulator, or for room to boot one |
+| `IOS_SIM_IPHONE` | `iPhone 17` | The iPhone it creates |
+| `IOS_SIM_IPAD` | `iPad Pro 13-inch (M5)` | The iPad it creates |
+| `IOS_SIM_SLIM` | `1` | `0` turns slimming off |
+
+An environment variable of the same name wins over the file.
+[The setup guide](skills/ios-sim/references/setup.md) has every setting, and shows
+how to put simulators you already have in the pool.
+
+## What it can't do
+
+The limits only cover agents that use these scripts. One that runs `xcodebuild` or
+`xcrun simctl boot` itself goes around them. The skill tells agents not to, but
+nothing blocks them.
+
+## More
+
+- [The skill](skills/ios-sim/SKILL.md) is what your agents read.
+- [The driving guide](skills/ios-sim/references/drive.md) lists every step of
+  `sim-ui.sh`.
+- [AGENTS.md](AGENTS.md) is for working on this repository.
+
+Tapping and typing use [AXe](https://github.com/cameroncooke/AXe), and build output
+goes through [xcbeautify](https://github.com/cpisciotta/xcbeautify).
+
+## License
+
+[MIT](LICENSE)

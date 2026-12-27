@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="t d">
+<title id="t">Reserve, boot, drive, free</title><desc id="d">An agent reserves a simulator, boots it once there is room, drives it and frees it. A simulator unused for 10 minutes can be shut down to make room. After 30 minutes it can go to an agent that is waiting. If the checkout that holds it is deleted, the reservation no longer counts.</desc>
+<style>text{font-family:ui-rounded,'SF Pro Rounded','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;fill:#12324A;font-size:19px}.h{font-size:24px;font-weight:700}.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px}.k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px}.mid{text-anchor:middle}.w{fill:#fff;font-weight:700}</style>
+<rect width="1200" height="600" rx="28" fill="#FFF9EC"/>
+<rect x="45" y="36" width="252" height="312" rx="22" fill="#fff" stroke="#12324A" stroke-width="4"/>
+<path fill="#35C1DB" d="M47 150H295V212H47Z"/>
+<g transform="translate(171.0 178) scale(0.4)"><clipPath id="r9"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath>
+<g clip-path="url(#r9)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#FF6B57"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g>
+<g transform="translate(171.0 178) scale(0.4) rotate(-7)"><rect x="-86.0" y="-292" width="172" height="342" rx="38" fill="#12324A"/><rect x="-73.0" y="-279" width="146" height="316" rx="26" fill="#5C7E93"/><rect x="-27" y="-265" width="54" height="15" rx="7.5" fill="#12324A"/>
+<g fill="none" stroke="#12324A" stroke-width="9" stroke-linecap="round"><path d="M-50 -188q14 13 28 0M22 -188q14 13 28 0"/><path d="M-9 -146h18"/></g></g>
+<g transform="translate(171.0 178) scale(0.4)"><clipPath id="r10"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath><clipPath id="f10"><path d="M-128 -12H128V130H-128Z"/></clipPath>
+<g clip-path="url(#f10)">
+<g clip-path="url(#r10)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#FF6B57"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g></g>
+<circle cx="79" cy="251" r="17" fill="#12324A"/><text x="79" y="258" class="w mid">1</text>
+<text x="105" y="260" class="h">Reserve</text>
+<text x="63" y="295" class="k">sim-pool.sh reserve</text>
+<text x="63" y="326" class="">It is yours alone.</text>
+<path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M305 192h18m-8 -8l8 8l-8 8"/>
+<rect x="331" y="36" width="252" height="312" rx="22" fill="#fff" stroke="#12324A" stroke-width="4"/>
+<path fill="#35C1DB" d="M333 150H581V212H333Z"/>
+<g transform="translate(457.0 178) scale(0.4)"><clipPath id="r11"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath>
+<g clip-path="url(#r11)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#FF6B57"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g>
+<g transform="translate(457.0 178) scale(0.4) rotate(-7)"><rect x="-86.0" y="-292" width="172" height="342" rx="38" fill="#12324A"/><rect x="-73.0" y="-279" width="146" height="316" rx="26" fill="#fff"/><rect x="-27" y="-265" width="54" height="15" rx="7.5" fill="#12324A"/><path fill="#12324A" d="M-86 -204H86V-192H-86Z"/><path fill="#12324A" d="M-64 -202h56v18a28 26 0 0 1 -56 0Z"/><path stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" d="M-51 -180l10 -13"/><path fill="#12324A" d="M8 -202h56v18a28 26 0 0 1 -56 0Z"/><path stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" d="M21 -180l10 -13"/><path fill="none" stroke="#12324A" stroke-width="10" stroke-linecap="round" d="M-24 -132q26 24 50 -4"/>
+<g fill="#FF6B57" opacity=".45"><circle cx="-50" cy="-138" r="11"/><circle cx="50" cy="-142" r="11"/></g></g>
+<g transform="translate(457.0 178) scale(0.4)"><clipPath id="r12"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath><clipPath id="f12"><path d="M-128 -12H128V130H-128Z"/></clipPath>
+<g clip-path="url(#f12)">
+<g clip-path="url(#r12)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#FF6B57"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g></g>
+<circle cx="365" cy="251" r="17" fill="#12324A"/><text x="365" y="258" class="w mid">2</text>
+<text x="391" y="260" class="h">Boot</text>
+<text x="349" y="295" class="k">sim-boot.sh "$UDID"</text>
+<text x="349" y="326" class="">Waits for room first.</text>
+<path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M591 192h18m-8 -8l8 8l-8 8"/>
+<rect x="617" y="36" width="252" height="312" rx="22" fill="#fff" stroke="#12324A" stroke-width="4"/>
+<path fill="#35C1DB" d="M619 150H867V212H619Z"/>
+<g transform="translate(743.0 178) scale(0.4)"><clipPath id="r13"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath>
+<g clip-path="url(#r13)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#FF6B57"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g>
+<g transform="translate(743.0 178) scale(0.4) rotate(-7)"><rect x="-86.0" y="-292" width="172" height="342" rx="38" fill="#12324A"/><rect x="-73.0" y="-279" width="146" height="316" rx="26" fill="#fff"/><rect x="-27" y="-265" width="54" height="15" rx="7.5" fill="#12324A"/><path fill="#12324A" d="M-86 -204H86V-192H-86Z"/><path fill="#12324A" d="M-64 -202h56v18a28 26 0 0 1 -56 0Z"/><path stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" d="M-51 -180l10 -13"/><path fill="#12324A" d="M8 -202h56v18a28 26 0 0 1 -56 0Z"/><path stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" d="M21 -180l10 -13"/><path fill="none" stroke="#12324A" stroke-width="10" stroke-linecap="round" d="M-24 -132q26 24 50 -4"/>
+<g fill="#FF6B57" opacity=".45"><circle cx="-50" cy="-138" r="11"/><circle cx="50" cy="-142" r="11"/></g></g>
+<g transform="translate(743.0 178) scale(0.4)"><clipPath id="r14"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath><clipPath id="f14"><path d="M-128 -12H128V130H-128Z"/></clipPath>
+<g clip-path="url(#f14)">
+<g clip-path="url(#r14)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#FF6B57"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g></g>
+<circle cx="651" cy="251" r="17" fill="#12324A"/><text x="651" y="258" class="w mid">3</text>
+<text x="677" y="260" class="h">Drive</text>
+<text x="635" y="295" class="k">sim-ui.sh tap_id login</text>
+<text x="635" y="326" class="">Tap, type, screenshot.</text>
+<path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M877 192h18m-8 -8l8 8l-8 8"/>
+<rect x="903" y="36" width="252" height="312" rx="22" fill="#fff" stroke="#12324A" stroke-width="4"/>
+<path fill="#35C1DB" d="M905 150H1153V212H905Z"/>
+<g transform="translate(1029.0 178) scale(0.4)"><clipPath id="r15"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath>
+<g clip-path="url(#r15)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#B8C7D0"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g>
+<g transform="translate(1029.0 178) scale(0.4) rotate(-7)"><rect x="-86.0" y="-292" width="172" height="342" rx="38" fill="#12324A"/><rect x="-73.0" y="-279" width="146" height="316" rx="26" fill="#5C7E93"/><rect x="-27" y="-265" width="54" height="15" rx="7.5" fill="#12324A"/>
+<g fill="none" stroke="#12324A" stroke-width="9" stroke-linecap="round"><path d="M-50 -188q14 13 28 0M22 -188q14 13 28 0"/><path d="M-9 -146h18"/></g></g>
+<g transform="translate(1029.0 178) scale(0.4)"><clipPath id="r16"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath><clipPath id="f16"><path d="M-128 -12H128V130H-128Z"/></clipPath>
+<g clip-path="url(#f16)">
+<g clip-path="url(#r16)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#B8C7D0"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g></g>
+<circle cx="937" cy="251" r="17" fill="#12324A"/><text x="937" y="258" class="w mid">4</text>
+<text x="963" y="260" class="h">Free</text>
+<text x="921" y="295" class="k">sim-pool.sh free</text>
+<text x="921" y="326" class="">Shuts it down.</text>
+<text x="45" y="398" class="h">If an agent forgets step 4, or dies</text>
+<path stroke="#12324A" stroke-width="5" stroke-linecap="round" d="M60 440H760"/>
+<circle cx="60" cy="440" r="13" fill="#FFC933" stroke="#12324A" stroke-width="4"/><text x="45" y="486" class="h">10 minutes unused</text>
+<text x="45" y="516" class="">Can be shut down to make room.</text>
+<text x="45" y="545" class="k">IOS_SIM_IDLE_MINUTES</text>
+<circle cx="440" cy="440" r="13" fill="#FF6B57" stroke="#12324A" stroke-width="4"/><text x="425" y="486" class="h">30 minutes unused</text>
+<text x="425" y="516" class="">Can go to an agent that is waiting.</text>
+<text x="425" y="545" class="k">IOS_SIM_LEASE_MINUTES</text>
+<circle cx="820" cy="440" r="13" fill="#8B6BE8" stroke="#12324A" stroke-width="4"/><text x="805" y="486" class="h">Checkout deleted</text>
+<text x="805" y="516" class="">The reservation no longer counts.</text>
+
+</svg>

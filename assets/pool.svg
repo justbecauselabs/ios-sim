@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t d">
+<title id="t">How the simulator pool works</title><desc id="d">Three agents each hold one simulator. Agents A and B have theirs booted. Agent C holds one but waits to boot it, because two are already booted. The fourth simulator is free. The rules are at most 4 simulators in the pool, at most 2 booted, 5.5 GB of free memory before a boot, and one build at a time.</desc>
+<style>text{font-family:ui-rounded,'SF Pro Rounded','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;fill:#12324A;font-size:19px}.h{font-size:24px;font-weight:700}.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px}.k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px}.mid{text-anchor:middle}.w{fill:#fff;font-weight:700}</style>
+<rect width="1200" height="800" rx="28" fill="#FFF9EC"/>
+<rect x="45" y="36" width="270" height="118" rx="20" fill="#fff" stroke="#12324A" stroke-width="4"/>
+<g transform="translate(90 92)" stroke="#12324A" stroke-width="4"><rect x="-22" y="-12" width="44" height="34" rx="11" fill="#fff"/><path fill="#FF6B57" d="M-25 -6a25 24 0 0 1 50 0Z"/><path fill="none" stroke-linecap="round" d="M-9 5v3M9 5v3M-5 15h10"/></g>
+<text x="131" y="78" class="h">Agent A</text>
+<text x="131" y="106" class="">holds an iPhone</text>
+<text x="131" y="131" class="">and drives its app</text>
+<rect x="325" y="36" width="270" height="118" rx="20" fill="#fff" stroke="#12324A" stroke-width="4"/>
+<g transform="translate(370 92)" stroke="#12324A" stroke-width="4"><rect x="-22" y="-12" width="44" height="34" rx="11" fill="#fff"/><path fill="#2FB67C" d="M-25 -6a25 24 0 0 1 50 0Z"/><path fill="none" stroke-linecap="round" d="M-9 5v3M9 5v3M-5 15h10"/></g>
+<text x="411" y="78" class="h">Agent B</text>
+<text x="411" y="106" class="">holds an iPad</text>
+<text x="411" y="131" class="">and runs UI tests</text>
+<rect x="605" y="36" width="270" height="118" rx="20" fill="#fff" stroke="#12324A" stroke-width="4"/>
+<g transform="translate(650 92)" stroke="#12324A" stroke-width="4"><rect x="-22" y="-12" width="44" height="34" rx="11" fill="#fff"/><path fill="#8B6BE8" d="M-25 -6a25 24 0 0 1 50 0Z"/><path fill="none" stroke-linecap="round" d="M-9 5v3M9 5v3M-5 15h10"/></g>
+<text x="691" y="78" class="h">Agent C</text>
+<text x="691" y="106" class="">holds an iPhone,</text>
+<text x="691" y="131" class="">waits to boot it</text>
+<rect x="885" y="36" width="270" height="118" rx="20" fill="none" stroke="#12324A" stroke-width="4" stroke-dasharray="4 11" stroke-linecap="round"/>
+<text x="1020.0" y="88" class="h mid">The next agent</text>
+<text x="1020.0" y="117" class="mid">can reserve this one</text>
+<path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" d="M180.0 168V212"/><path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M170.0 203L180.0 214L190.0 203"/>
+<path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" d="M460.0 168V212"/><path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M450.0 203L460.0 214L470.0 203"/>
+<path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" d="M740.0 168V212"/><path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M730.0 203L740.0 214L750.0 203"/>
+<path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 11" d="M1020.0 168V212"/><path fill="none" stroke="#12324A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M1010.0 203L1020.0 214L1030.0 203"/>
+<rect x="33" y="228" width="1134" height="352" rx="34" fill="#35C1DB" stroke="#12324A" stroke-width="6"/>
+<path stroke="#fff" stroke-width="10" d="M320 233V575"/><path stroke="#FF6B57" stroke-width="10" stroke-dasharray="17 17" d="M320 233V575"/>
+<path stroke="#fff" stroke-width="10" d="M600 233V575"/><path stroke="#FF6B57" stroke-width="10" stroke-dasharray="17 17" d="M600 233V575"/>
+<path stroke="#fff" stroke-width="10" d="M880 233V575"/><path stroke="#FF6B57" stroke-width="10" stroke-dasharray="17 17" d="M880 233V575"/>
+<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.55"><path d="M63 300q12.5 -7 25.0 0t25.0 0"/><path d="M241 268q11.5 -7 23.0 0t23.0 0"/></g>
+<g transform="translate(175.0 455) scale(0.56)"><clipPath id="r1"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath>
+<g clip-path="url(#r1)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#FF6B57"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g>
+<g transform="translate(175.0 455) scale(0.56) rotate(-7)"><rect x="-86.0" y="-292" width="172" height="342" rx="38" fill="#12324A"/><rect x="-73.0" y="-279" width="146" height="316" rx="26" fill="#fff"/><rect x="-27" y="-265" width="54" height="15" rx="7.5" fill="#12324A"/><path fill="#12324A" d="M-86 -204H86V-192H-86Z"/><path fill="#12324A" d="M-64 -202h56v18a28 26 0 0 1 -56 0Z"/><path stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" d="M-51 -180l10 -13"/><path fill="#12324A" d="M8 -202h56v18a28 26 0 0 1 -56 0Z"/><path stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" d="M21 -180l10 -13"/><path fill="none" stroke="#12324A" stroke-width="10" stroke-linecap="round" d="M-24 -132q26 24 50 -4"/>
+<g fill="#FF6B57" opacity=".45"><circle cx="-50" cy="-138" r="11"/><circle cx="50" cy="-142" r="11"/></g></g>
+<g transform="translate(175.0 455) scale(0.56)"><clipPath id="r2"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath><clipPath id="f2"><path d="M-128 -12H128V130H-128Z"/></clipPath>
+<g clip-path="url(#f2)">
+<g clip-path="url(#r2)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#FF6B57"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g></g>
+<text x="175.0" y="537" class="h mid">Booted</text>
+<text x="175.0" y="562" class="mid">reserved by A</text>
+<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.55"><path d="M343 300q12.5 -7 25.0 0t25.0 0"/><path d="M521 268q11.5 -7 23.0 0t23.0 0"/></g>
+<g transform="translate(455.0 455) scale(0.56)"><clipPath id="r3"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath>
+<g clip-path="url(#r3)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#2FB67C"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g>
+<g transform="translate(455.0 455) scale(0.56) rotate(-7)"><rect x="-108.0" y="-250" width="216" height="300" rx="26" fill="#12324A"/><rect x="-95.0" y="-237" width="190" height="274" rx="15" fill="#fff"/><path fill="#12324A" d="M-86 -174H86V-162H-86Z"/><path fill="#12324A" d="M-64 -172h56v18a28 26 0 0 1 -56 0Z"/><path stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" d="M-51 -150l10 -13"/><path fill="#12324A" d="M8 -172h56v18a28 26 0 0 1 -56 0Z"/><path stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" d="M21 -150l10 -13"/><path fill="none" stroke="#12324A" stroke-width="10" stroke-linecap="round" d="M-24 -102q26 24 50 -4"/>
+<g fill="#FF6B57" opacity=".45"><circle cx="-50" cy="-108" r="11"/><circle cx="50" cy="-112" r="11"/></g></g>
+<g transform="translate(455.0 455) scale(0.56)"><clipPath id="r4"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath><clipPath id="f4"><path d="M-128 -12H128V130H-128Z"/></clipPath>
+<g clip-path="url(#f4)">
+<g clip-path="url(#r4)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#2FB67C"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g></g>
+<text x="455.0" y="537" class="h mid">Booted</text>
+<text x="455.0" y="562" class="mid">reserved by B</text>
+<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.55"><path d="M623 300q12.5 -7 25.0 0t25.0 0"/><path d="M801 268q11.5 -7 23.0 0t23.0 0"/></g>
+<g transform="translate(735.0 455) scale(0.56)"><clipPath id="r5"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath>
+<g clip-path="url(#r5)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#8B6BE8"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g>
+<g transform="translate(735.0 455) scale(0.56) rotate(-7)"><rect x="-86.0" y="-292" width="172" height="342" rx="38" fill="#12324A"/><rect x="-73.0" y="-279" width="146" height="316" rx="26" fill="#5C7E93"/><rect x="-27" y="-265" width="54" height="15" rx="7.5" fill="#12324A"/>
+<g fill="none" stroke="#12324A" stroke-width="9" stroke-linecap="round"><path d="M-50 -188q14 13 28 0M22 -188q14 13 28 0"/><path d="M-9 -146h18"/></g></g>
+<g transform="translate(735.0 455) scale(0.56)"><clipPath id="r6"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath><clipPath id="f6"><path d="M-128 -12H128V130H-128Z"/></clipPath>
+<g clip-path="url(#f6)">
+<g clip-path="url(#r6)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#8B6BE8"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g></g>
+<text x="735.0" y="537" class="h mid">Shut down</text>
+<text x="735.0" y="562" class="mid">reserved by C</text>
+<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.55"><path d="M903 300q12.5 -7 25.0 0t25.0 0"/><path d="M1081 268q11.5 -7 23.0 0t23.0 0"/></g>
+<g transform="translate(1015.0 455) scale(0.56)"><clipPath id="r7"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath>
+<g clip-path="url(#r7)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#B8C7D0"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g>
+<g transform="translate(1015.0 455) scale(0.56) rotate(-7)"><rect x="-86.0" y="-292" width="172" height="342" rx="38" fill="#12324A"/><rect x="-73.0" y="-279" width="146" height="316" rx="26" fill="#5C7E93"/><rect x="-27" y="-265" width="54" height="15" rx="7.5" fill="#12324A"/>
+<g fill="none" stroke="#12324A" stroke-width="9" stroke-linecap="round"><path d="M-50 -188q14 13 28 0M22 -188q14 13 28 0"/><path d="M-9 -146h18"/></g></g>
+<g transform="translate(1015.0 455) scale(0.56)"><clipPath id="r8"><path clip-rule="evenodd" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></clipPath><clipPath id="f8"><path d="M-128 -12H128V130H-128Z"/></clipPath>
+<g clip-path="url(#f8)">
+<g clip-path="url(#r8)"><path fill="#fff" d="M-210 -100H210V100H-210Z"/>
+<g fill="#B8C7D0"><path d="M0 -8L502 60L368 163Z"/><path d="M0 -8L135 222L-135 222Z"/><path d="M0 -8L-368 163L-502 60Z"/><path d="M0 -8L-502 -60L-368 -163Z"/><path d="M0 -8L-135 -222L135 -222Z"/><path d="M0 -8L368 -163L502 -60Z"/></g><path fill="#12324A" opacity=".13" d="M-200 0a200 88 0 0 0 400 0a200 66 0 0 1 -400 0Z"/></g><path fill="none" stroke="#12324A" stroke-width="13" d="M-200 0a200 88 0 1 0 400 0a200 88 0 1 0 -400 0ZM-118 -12a118 40 0 1 0 236 0a118 40 0 1 0 -236 0Z"/></g></g>
+<text x="1015.0" y="537" class="h mid">Shut down</text>
+<text x="1015.0" y="562" class="mid">free</text>
+<text x="45" y="630" class="h">Pool rules</text>
+<text x="170" y="630" class="">Defaults shown. You can change the first three.</text>
+<rect x="45" y="648" width="270" height="112" rx="18" fill="#FFE9AE" stroke="#12324A" stroke-width="4"/>
+<text x="65" y="685" class="" font-weight="700" style="font-size:21px">At most 4 in the pool</text>
+<text x="65" y="715" class="k">IOS_SIM_POOL_SIZE</text>
+<rect x="325" y="648" width="270" height="112" rx="18" fill="#FFE9AE" stroke="#12324A" stroke-width="4"/>
+<text x="345" y="685" class="" font-weight="700" style="font-size:21px">At most 2 booted</text>
+<text x="345" y="715" class="k">IOS_SIM_CAP</text>
+<rect x="605" y="648" width="270" height="112" rx="18" fill="#FFE9AE" stroke="#12324A" stroke-width="4"/>
+<text x="625" y="685" class="" font-weight="700" style="font-size:21px">5.5 GB free to boot</text>
+<text x="625" y="715" class="k">IOS_SIM_NEED_MB +</text>
+<text x="625" y="737" class="k">IOS_SIM_RESERVE_MB</text>
+<rect x="885" y="648" width="270" height="112" rx="18" fill="#FFE9AE" stroke="#12324A" stroke-width="4"/>
+<text x="905" y="685" class="" font-weight="700" style="font-size:21px">One build at a time</text>
+<text x="905" y="715" class="k">always, through xcb.sh</text>
+
+</svg>
