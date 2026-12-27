@@ -7,7 +7,7 @@ description: "Use whenever you build an Apple app with xcodebuild, run its tests
 
 Many agents share one Mac. These helpers keep them from driving the same simulator or exhausting its CPU and memory:
 
-- **A pool.** You reserve a simulator, it is yours alone, and you free it.
+- **A small shared pool.** Nobody owns a simulator. You reserve one, it is yours alone until you free it, and the next agent gets it.
 - **Limits.** One `xcodebuild` at a time, and at most two booted simulators, fewer when memory is short, across every repository.
 - **Slimming.** Pool simulators run without background services such as Siri and iCloud: about 1 GB each instead of 3 or 4.
 
@@ -37,12 +37,28 @@ $S/sim-boot.sh "$UDID"           # waits for room, returns once it is ready
 $S/sim-pool.sh free              # shuts it down and gives it back
 ```
 
-- Never use `xcrun simctl boot`, `create`, `erase` or `delete`, `open -a Simulator`, or another tool's boot command.
+- Never use `xcrun simctl boot`, `create`, `erase` or `delete` yourself, `open -a Simulator`, or another tool's boot command.
 - Never touch a simulator you do not hold. `sim-pool.sh list` shows who holds what.
 - Exit 75 means nothing came free, or there was no room, for 20 minutes. Do work that needs no simulator, or report it. Do not shut down someone else's.
 - **Free it as soon as you stop using it**, even mid-task. A booted one unused for 10 minutes may be shut down. One unused for 30 minutes may go to another agent, and then `reserve` gives you a different one: install the app again.
 - It may hold the last agent's copy of your app and its data. Run `uninstall_app` first when you need a clean start.
 - A reservation belongs to your checkout. If several agents share one checkout, each sets its own `IOS_SIM_OWNER`.
+
+### Shape the pool
+
+The pool holds at most 4 simulators for everyone. What is in it is up to you:
+
+```sh
+$S/sim-pool.sh list                                 # what is there, who holds it, what it keeps on
+$S/sim-pool.sh reserve <UDID>                       # one in particular
+$S/sim-pool.sh add --device "iPhone 17 Pro" --keep icloud,web   # create one and reserve it
+$S/sim-pool.sh delete <UDID>
+```
+
+- **Reserve first.** Add one only when nothing in the pool will do: another device type or iOS version, or a service that slimming turns off. `icloud` covers iCloud and keychain sync, and `web` covers universal links. [Slimming](references/setup.md#slimming) lists the rest.
+- **Adding does not make room.** The cap and the memory check still decide how many boot, so do not add one because the Mac is full.
+- **Delete** a free one when the pool is full and you need another kind, or when it is broken. Pick the one others are least likely to need. You can't delete one another agent holds, or one a person put in the pool.
+- **A person may have to approve a new simulator** before you can use it. If a prompt could be waiting for them, say so instead of retrying, and use an existing one meanwhile if you can.
 
 ## Drive
 

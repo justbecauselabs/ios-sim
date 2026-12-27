@@ -239,12 +239,69 @@ class IosSimTests(unittest.TestCase):
         self.assertEqual(self.calls(), [])
 
     def test_without_a_chosen_pool_simulators_are_created_up_to_its_size(self):
+        self.env["IOS_SIM_POOL_SIZE"] = "2"
         got = [self.reserve(owner).stdout.strip() for owner in ("one", "two")]
         self.assertEqual(len(set(got)), 2)
         self.assertEqual(self.reserve("three").returncode, 75)
         self.assertEqual(self.calls(), ["create Pool iphone 1 iPhone 17", "create Pool iphone 2 iPhone 17"])
         self.run_script("sim-pool.sh", "free", IOS_SIM_OWNER="one")
         self.assertEqual(self.reserve("three").stdout.strip(), got[0])
+
+    def pool_script(self, *args: str, owner: str = "me"):
+        return self.run_script("sim-pool.sh", *args, IOS_SIM_OWNER=owner)
+
+    def test_an_agent_can_add_a_simulator_beside_a_chosen_list(self):
+        self.devices(("A", "A", "Shutdown"))
+        self.pool("A")
+        added = self.pool_script("add", "ipad", "--device", "iPad mini", "--runtime", "iOS-26", "--keep", "icloud,web")
+        new = added.stdout.strip()
+        self.assertEqual(added.returncode, 0, added.stderr)
+        self.assertEqual(self.calls(), ["create Pool ipad 2 iPad mini iOS-26"])
+        self.assertEqual(self.pool_script("reserve", "ipad").stdout.strip(), new)
+        self.assertIn("keeps icloud,web", self.pool_script("list").stdout)
+        self.assertEqual(self.pool_script("reserve", new, owner="two").returncode, 75)
+        self.assertEqual(self.pool_script("reserve", udid("A"), owner="two").stdout.strip(), udid("A"))
+        profile = json.loads((self.home / f"profiles/{new}.json").read_text())
+        self.assertLessEqual({"icloud", "web", "photos", "store"}, set(profile["except"]))
+        self.assertEqual(self.pool_script("add", "--keep", "icloud,typo").returncode, 2)
+
+    def test_a_full_pool_takes_another_kind_only_after_a_delete(self):
+        self.env["IOS_SIM_POOL_SIZE"] = "2"
+        self.devices(("A", "A", "Shutdown"))
+        self.pool("A", "B")  # B no longer exists, so it does not count.
+        phone = self.pool_script("add").stdout.strip()
+        full = self.pool_script("add", "ipad")
+        self.assertEqual((full.returncode, full.stdout), (1, ""))
+        self.assertIn("The pool is full (2)", full.stderr)
+        self.assertIn("The pool has no ipad", self.reserve("two", "ipad").stderr)
+        self.pool_script("delete", phone)
+        self.assertEqual(self.pool_script("add", "ipad").returncode, 0)
+
+    def test_delete_spares_simulators_that_are_not_the_agents_to_delete(self):
+        self.devices(("A", "A", "Shutdown"), ("B", "Not pooled", "Shutdown"))
+        self.pool("A")
+        new = self.pool_script("add").stdout.strip()
+        before = self.calls()
+        for target, owner, why in [(udid("A"), "me", "by a person"), (udid("B"), "me", "not a pool simulator"),
+                                   (new, "two", "reserved by me, not by you")]:
+            result = self.pool_script("delete", target, owner=owner)
+            self.assertEqual(result.returncode, 1, why)
+            self.assertIn(why, result.stderr)
+        self.pool_script("free")
+        devices = json.loads((self.root / "devices.json").read_text())
+        devices[-1]["state"] = "Booted"
+        (self.root / "devices.json").write_text(json.dumps(devices))
+        self.assertIn("without a reservation", self.pool_script("delete", new).stderr)
+        self.assertFalse([call for call in self.calls() if call.startswith("delete")], before)
+
+    def test_delete_removes_the_simulator_and_its_records(self):
+        first, second = (self.pool_script("add", "--keep", "icloud").stdout.strip() for _ in range(2))
+        self.assertEqual(self.pool_script("delete", first).returncode, 0)
+        self.assertIn(f"delete {first}", self.calls())
+        self.assertEqual([p.name for p in self.home.rglob(f"{first}*")], [])
+        self.assertEqual([line.split()[0] for line in (self.home / "pool").read_text().splitlines()], [second])
+        self.assertEqual(self.pool_script("delete", second).returncode, 0)
+        self.assertEqual((self.home / "pool").read_text(), "")
 
     def test_outside_a_checkout_an_owner_is_needed(self):
         self.assertEqual(self.run_script("sim-pool.sh", "reserve", cwd=self.root).returncode, 1)

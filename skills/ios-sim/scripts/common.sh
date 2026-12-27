@@ -1,7 +1,8 @@
 # Shared by the ios-sim helpers. Source it; do not run it.
 # The state every agent on this Mac shares lives in IOS_SIM_HOME:
 #   locks/                 the build, boot and pool slots        reservations/    <UDID> files naming who holds each one
-#   shared-simulators      the pool, when a person chose it      pool             the pool sim-pool.sh made otherwise
+#   shared-simulators      pool simulators a person chose         pool             pool simulators sim-pool.sh created
+#   profiles/              <UDID>.json slimming profiles of simulators added with services kept on
 #   cache/SourcePackages/  Swift packages shared by checkouts    simulator-use/   <UDID> files touched on each use
 # Settings are IOS_SIM_* variables. An optional ~/.config/ios-sim/config holds this Mac's own, one NAME=value per line,
 # taken literally; the environment wins. Every helper on one Mac must use the same IOS_SIM_HOME, or each folder gets
@@ -90,9 +91,11 @@ is_slim() {
     (( ${count:-0} >= 50 ))
 }
 
-# Slims a simulator with the profile beside these scripts. Extra arguments go to `simslim on`.
+# Slims a simulator with its own profile, or the one beside these scripts.
 slim_simulator() {
-    simslim on "$1" --profile "${IOS_SIM_PROFILE:-$SIM_SCRIPTS/simslim-profile.json}" "${@:2}" >&2
+    local profile="$IOS_SIM_HOME/profiles/$1.json"
+    [[ -f "$profile" ]] || profile="${IOS_SIM_PROFILE:-$SIM_SCRIPTS/simslim-profile.json}"
+    simslim on "$1" --profile "$profile" >&2
 }
 
 # Memory the Mac can hand out without swapping, in MB: free, inactive and speculative pages. Purgeable pages are left
@@ -131,9 +134,8 @@ sim_owner() {
 
 # The pool, as "<UDID> <iphone|ipad> <name>" lines.
 pool_rows() {
-    local file="$IOS_SIM_HOME/shared-simulators"
-    [[ -f "$file" ]] || file="$IOS_SIM_HOME/pool"
-    [[ ! -f "$file" ]] || grep -E '^[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12} (iphone|ipad)( |$)' "$file" || true
+    cat "$IOS_SIM_HOME/shared-simulators" "$IOS_SIM_HOME/pool" 2> /dev/null |
+        grep -E '^[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12} (iphone|ipad)( |$)' || true
 }
 in_pool() { pool_rows | cut -d' ' -f1 | grep -qx "$1"; }
 

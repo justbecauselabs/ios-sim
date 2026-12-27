@@ -1,20 +1,27 @@
 #!/bin/bash
 # Reserves simulators from the Mac's pool, so that no two agents ever drive the same one.
 #
-#   sim-pool.sh reserve [iphone|ipad]   print a simulator that is yours until you free it (the same one if you hold one)
-#   sim-pool.sh free [UDID]             shut it down and give it back; without a UDID, every one you hold
-#   sim-pool.sh list                    show each one, its state and who holds it
+#   sim-pool.sh reserve [iphone|ipad|UDID]   print a simulator that is yours until you free it (the same one if you
+#                                            hold one), or that exact one
+#   sim-pool.sh free [UDID]                  shut it down and give it back; without a UDID, every one you hold
+#   sim-pool.sh list                         show each one, its state, who holds it and the services it keeps
+#   sim-pool.sh add [iphone|ipad] [--device TYPE] [--runtime ID] [--keep CATEGORY,...]
+#                                            create a simulator, add it to the pool and reserve it for you. --keep names
+#                                            simslim categories to leave on, such as icloud,web
+#   sim-pool.sh delete UDID                  delete one that add or reserve created and no other agent holds
 #
 # reserve takes a free simulator, or one whose holder's checkout is gone, or one its holder has not used for
 # IOS_SIM_LEASE_MINUTES (default 30). Otherwise it waits up to IOS_SIM_WAIT seconds (default 1200), then exits 75. It
 # never hands out a simulator that is booted without a reservation: someone outside the pool is using it.
 #
-# The pool is IOS_SIM_HOME/shared-simulators when a person wrote that file, one "<UDID> <iphone|ipad> <name>" per line,
-# and then no simulator is ever created. Without the file, reserve creates up to IOS_SIM_POOL_SIZE (default 2) of each
-# kind as they are needed, and keeps them.
+# A person can put simulators of their own in the pool: IOS_SIM_HOME/shared-simulators, one "<UDID> <iphone|ipad> <name>"
+# per line. delete never touches those, and while that file exists reserve creates nothing; only add does. Without it,
+# reserve creates them as they are needed. Either way the pool holds at most IOS_SIM_POOL_SIZE simulators (default 4).
+# When it is full, delete a free one to add another kind.
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/common.sh"
-usage() { echo "usage: ${0##*/} reserve [iphone|ipad] | free [UDID] | list" >&2; exit 2; }
+usage() { sed -n '/^#   sim-pool/,/^#$/p' "$0" | sed 's/^# *//' >&2; exit 2; }
+CATEGORIES=" widgets siri search icloud store pim web family health photos apps messaging connectivity telemetry mdm other "
 field() { printf '%s\n' "$rows" | awk -F'\t' -v id="$1" -v n="$2" '$1 == id { print $n }'; }
 read_rows() { rows="$(simulator_rows)" || { echo "Could not read the simulator list." >&2; exit 75; }; }
 
@@ -26,14 +33,38 @@ give() {
     echo "$1"
 }
 
-# Prints a simulator of kind $1 for this owner, or fails when there is none now. The caller holds the pool slot.
+# Creates a simulator of kind $1, type $2, runtime $3 (empty for the newest) and adds it to the pool, keeping the
+# simslim categories $4 on. Prints its UDID. The caller holds the pool slot.
+create() {
+    local id name
+    name="Pool $1 $(( $(pool_rows | wc -l) + 1 ))"
+    if [[ -n "$3" ]]; then id="$(xcrun simctl create "$name" "$2" "$3" 6>&-)" || return 2
+    else id="$(xcrun simctl create "$name" "$2" 6>&-)" || return 2; fi
+    [[ "$id" =~ $UDID_PATTERN ]] || { echo "simctl create returned an invalid UDID: $id" >&2; return 2; }
+    if [[ -n "$4" ]]; then
+        mkdir -p "$IOS_SIM_HOME/profiles"
+        jq --arg keep "$4" '.except = (.except + ($keep | split(",")) | unique)' \
+            "${IOS_SIM_PROFILE:-$SIM_SCRIPTS/simslim-profile.json}" > "$IOS_SIM_HOME/profiles/$id.json"
+        name="$name, keeps $4"
+    fi
+    printf '%s %s %s\n' "$id" "$1" "$name" >> "$IOS_SIM_HOME/pool"
+    echo "$id"
+}
+# How many pool simulators exist. One deleted outside the pool does not count.
+pool_count() {
+    local id
+    for id in $(pool_rows | cut -d' ' -f1); do field "$id" 1; done | wc -l
+}
+pool_size="${IOS_SIM_POOL_SIZE:-4}"
+default_device() { if [[ "$1" == ipad ]]; then echo "${IOS_SIM_IPAD:-iPad Pro 13-inch (M5)}"; else echo "${IOS_SIM_IPHONE:-iPhone 17}"; fi; }
+
+# Prints a simulator of kind $1, or the one with UDID $1, for this owner, or fails when there is none now. The caller holds the pool slot.
 pick() {
-    local ids id state holder count=0 busy device
+    local ids id state busy
     # Entries whose simulator was deleted are skipped.
-    ids="$(pool_rows | awk -v kind="$1" '$2 == kind { print $1 }')"
+    ids="$(pool_rows | awk -v want="$1" '$1 == want || $2 == want { print $1 }')"
     for id in $ids; do
         [[ -n "$(field "$id" 2)" ]] || continue
-        count=$((count + 1))
         [[ "$(sim_holder "$id")" != "$owner" ]] || { give "$id"; return 0; }
     done
     for id in $ids; do
@@ -46,11 +77,8 @@ pick() {
         fi
         give "$id"; return 0
     done
-    if [[ ! -f "$IOS_SIM_HOME/shared-simulators" ]] && (( count < ${IOS_SIM_POOL_SIZE:-2} )); then
-        if [[ "$1" == ipad ]]; then device="${IOS_SIM_IPAD:-iPad Pro 13-inch (M5)}"; else device="${IOS_SIM_IPHONE:-iPhone 17}"; fi
-        id="$(xcrun simctl create "Pool $1 $((count + 1))" "$device" 6>&-)" || return 2
-        [[ "$id" =~ $UDID_PATTERN ]] || { echo "simctl create returned an invalid UDID: $id" >&2; return 2; }
-        printf '%s %s %s\n' "$id" "$1" "Pool $1 $((count + 1))" >> "$IOS_SIM_HOME/pool"
+    if [[ "$1" =~ ^ip && ! -f "$IOS_SIM_HOME/shared-simulators" ]] && (( $(pool_count) < pool_size )); then
+        id="$(create "$1" "$(default_device "$1")" "" "")" || return 2
         give "$id"; return 0
     fi
     busy="$(busy_simulators)" || true
@@ -86,8 +114,8 @@ reserve() {
             0) echo "$udid"; return 0 ;;
             2) echo "Could not create a simulator for the pool." >&2; exit 1 ;;
         esac
-        if ! pool_rows | awk -v kind="$kind" '$2 == kind { found = 1 } END { exit !found }'; then
-            echo "The pool in $IOS_SIM_HOME/shared-simulators has no $kind. Ask the user to add one; do not create it." >&2
+        if ! pool_rows | awk -v want="$kind" '$1 == want || $2 == want { found = 1 } END { exit !found }'; then
+            { echo "The pool has no $kind. Use sim-pool.sh add, after deleting a free one if the pool is full ($pool_size):"; list; } >&2
             exit 1
         fi
         if (( $(date +%s) >= deadline )); then
@@ -122,12 +150,67 @@ free() {
     return $failed
 }
 
+add() {
+    local kind=iphone device="" runtime="" keep="" category id
+    if [[ "${1:-}" =~ ^(iphone|ipad)$ ]]; then kind="$1"; shift; fi
+    while [[ $# -gt 0 ]]; do
+        [[ $# -ge 2 ]] || usage
+        case "$1" in
+            --device) device="$2" ;;
+            --runtime) runtime="$2" ;;
+            --keep) keep="$2" ;;
+            *) usage ;;
+        esac
+        shift 2
+    done
+    for category in $(echo "$keep" | tr ',' ' '); do
+        [[ "$CATEGORIES" == *" $category "* ]] || { echo "Unknown category $category. Known:$CATEGORIES" >&2; exit 2; }
+    done
+    owner="$(sim_owner)" || exit 1
+    need_tool jq || exit 1
+    SLOT_LABEL="sim-pool.sh add" take_slot 6 pool 60 || exit 75
+    read_rows
+    if (( $(pool_count) >= pool_size )); then
+        { echo "The pool is full ($pool_size). Reserve one of these, or delete a free one that nobody needs first:"; list; } >&2
+        exit 1
+    fi
+    id="$(create "$kind" "${device:-$(default_device "$kind")}" "$runtime" "$keep")" || { echo "Could not create the simulator." >&2; exit 1; }
+    give "$id"
+}
+
+delete() {
+    local holder kept
+    owner="$(sim_owner)" || exit 1
+    SLOT_LABEL="sim-pool.sh delete" take_slot 6 pool 60 || exit 75
+    if grep -q "^$1" "$IOS_SIM_HOME/shared-simulators" 2> /dev/null; then
+        echo "$1 was put in the pool by a person, so only they delete it." >&2; exit 1
+    fi
+    in_pool "$1" || { echo "$1 is not a pool simulator." >&2; exit 1; }
+    holder="$(sim_holder "$1")"
+    [[ -z "$holder" || "$holder" == "$owner" ]] || { echo "$1 is $(describe_holder "$1"), not by you." >&2; exit 1; }
+    read_rows
+    if [[ -z "$holder" && ! -f "$SIM_RESERVED/$1" && "$(field "$1" 2)" =~ ^Boot ]]; then
+        echo "$1 is booted without a reservation: someone may be using it." >&2; exit 1
+    fi
+    if [[ -n "$(field "$1" 2)" ]]; then
+        xcrun simctl shutdown "$1" > /dev/null 2>&1 6>&- || true
+        xcrun simctl delete "$1" 6>&- || { echo "Could not delete $1." >&2; exit 1; }
+    fi
+    kept="$(grep -v "^$1 " "$IOS_SIM_HOME/pool" || true)"
+    printf '%s' "${kept:+$kept
+}" > "$IOS_SIM_HOME/pool"
+    rm -f "${SIM_RESERVED:?}/${1:?}" "${SIM_USE:?}/${1:?}" "${IOS_SIM_HOME:?}/profiles/${1:?}.json"
+    echo "Deleted $1." >&2
+}
+
 case "${1:-}" in
     reserve)
-        [[ $# -le 2 && "${2:-iphone}" =~ ^(iphone|ipad)$ ]] || usage
+        [[ $# -le 2 ]] && [[ "${2:-iphone}" =~ ^(iphone|ipad)$ || "${2:-}" =~ $UDID_PATTERN ]] || usage
         reserve "${2:-iphone}"
         ;;
     free) [[ $# -le 2 ]] || usage; free "${2:-}" ;;
+    add) shift; add "$@" ;;
+    delete) [[ $# -eq 2 && "$2" =~ $UDID_PATTERN ]] || usage; delete "$2" ;;
     list) [[ $# -eq 1 ]] || usage; list ;;
     *) usage ;;
 esac

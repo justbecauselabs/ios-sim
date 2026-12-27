@@ -21,7 +21,7 @@ Put this Mac's settings in `~/.config/ios-sim/config`, one `NAME=value` per line
 | `IOS_SIM_WAIT`, `IOS_SIM_BUILD_WAIT` | `1200`, `3600` | Seconds to wait for a simulator or a boot, and for the build slot |
 | `IOS_SIM_IDLE_MINUTES` | `10` | How long a reserved simulator sits unused before it may be shut down |
 | `IOS_SIM_LEASE_MINUTES` | `30` | How long before it may go to another agent that needs one |
-| `IOS_SIM_POOL_SIZE` | `2` | Most simulators of each kind that `reserve` creates |
+| `IOS_SIM_POOL_SIZE` | `4` | Most simulators in the pool, of all kinds, yours included |
 | `IOS_SIM_IPHONE`, `IOS_SIM_IPAD` | `iPhone 17`, `iPad Pro 13-inch (M5)` | Device types it creates |
 | `IOS_SIM_SLIM` | `1` | `0` keeps simulators stock |
 | `IOS_SIM_PROFILE` | `scripts/simslim-profile.json` | Which services slimming keeps |
@@ -31,16 +31,17 @@ If the Mac still runs an older copy of these helpers, point `IOS_SIM_HOME` at it
 
 ## Pool
 
-By default `reserve` creates simulators as they are needed, up to `IOS_SIM_POOL_SIZE` of each kind, and keeps them.
+By default `reserve` creates simulators as they are needed, up to `IOS_SIM_POOL_SIZE` in total, and keeps them.
 
-To choose them yourself, for example where each new simulator needs a person's approval, list them in `$IOS_SIM_HOME/shared-simulators`, one `<UDID> <iphone|ipad> <name>` per line. Then nothing is ever created. `xcrun simctl list devices` shows the UDIDs.
+To put simulators of your own in the pool, for example where each new one needs your approval, list them in `$IOS_SIM_HOME/shared-simulators`, one `<UDID> <iphone|ipad> <name>` per line. While that file exists `reserve` creates nothing, though an agent can still `add` one on purpose. `xcrun simctl list devices` shows the UDIDs.
 
-`reserve` never hands out a simulator that is booted without a reservation, because a person may be using it. No helper ever erases or deletes a simulator.
+`reserve` never hands out a simulator that is booted without a reservation, because a person may be using it. `delete` removes only simulators that the scripts created.
 
 ## Slimming
 
 The first time a pool simulator boots, [simslim](https://github.com/MobAI-App/simslim) turns off its background services, and they stay off. App Store, push and photo services stay on. Siri, Spotlight, iCloud, keychain sync, widgets, Contacts, Calendar, HealthKit and universal links do not work on a slim simulator.
 
+- `sim-pool.sh add --keep icloud,web` makes a simulator that keeps those categories. The categories are `widgets`, `siri`, `search`, `icloud`, `store`, `pim`, `web`, `family`, `health`, `photos`, `apps`, `messaging`, `connectivity`, `telemetry`, `mdm` and `other`.
 - `simslim enable <udid> icloud` turns a category back on until the simulator is slimmed again, and `simslim off <udid>` undoes all of it.
 - `IOS_SIM_PROFILE` names a profile that keeps more, and `IOS_SIM_SLIM=0` in the config file turns slimming off on this Mac.
 
