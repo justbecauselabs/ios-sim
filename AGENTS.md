@@ -19,7 +19,7 @@ or using up its CPU and memory. Judge a change by that.
   - `xcb.sh` runs `xcodebuild`, one build at a time.
 - `scripts/link-skills.sh` links the skills into an agent's skills folders.
 - `tests/` holds the tests.
-- `assets/` holds the banner, diagrams and chart for the README.
+- `assets/` holds the logo, banner, diagrams and chart for the README.
 
 ## Test
 
