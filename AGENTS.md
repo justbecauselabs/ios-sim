@@ -63,8 +63,9 @@ Change these in the same pull request:
 
 - the comment at the top of the script
 - `SKILL.md`, and the reference file that covers it
-- the README's settings table, commands and boot diagram
-- the numbers in `assets/how-it-works.svg` and `assets/lifecycle.svg`. Their labels are
-  plain text, so edit them by hand.
-- the README's "What it saves" table and `assets/slimming.svg`, when the slimming
-  profile changes. Measure again on a real Mac first.
+- the README, if it mentions what changed. Keep it short: what the tool does, how it
+  saves, how much, and credits. Details go in the skill's reference files.
+- the limits in `assets/how-it-works.svg`. Its labels are plain text, so edit them by
+  hand.
+- the numbers in the README and `assets/slimming.svg`, when the slimming profile
+  changes. Measure again on a real Mac first.
