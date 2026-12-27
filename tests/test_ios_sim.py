@@ -253,17 +253,17 @@ class IosSimTests(unittest.TestCase):
     def test_an_agent_can_add_a_simulator_beside_a_chosen_list(self):
         self.devices(("A", "A", "Shutdown"))
         self.pool("A")
-        added = self.pool_script("add", "ipad", "--device", "iPad mini", "--runtime", "iOS-26", "--keep", "icloud,web")
+        added = self.pool_script("add", "ipad", "--device", "iPad mini", "--runtime", "iOS-26", "--keep", "health,pim")
         new = added.stdout.strip()
         self.assertEqual(added.returncode, 0, added.stderr)
         self.assertEqual(self.calls(), ["create Pool ipad 2 iPad mini iOS-26"])
         self.assertEqual(self.pool_script("reserve", "ipad").stdout.strip(), new)
-        self.assertIn("keeps icloud,web", self.pool_script("list").stdout)
+        self.assertIn("keeps health,pim", self.pool_script("list").stdout)
         self.assertEqual(self.pool_script("reserve", new, owner="two").returncode, 75)
         self.assertEqual(self.pool_script("reserve", udid("A"), owner="two").stdout.strip(), udid("A"))
         profile = json.loads((self.home / f"profiles/{new}.json").read_text())
-        self.assertLessEqual({"icloud", "web", "photos", "store"}, set(profile["except"]))
-        self.assertEqual(self.pool_script("add", "--keep", "icloud,typo").returncode, 2)
+        self.assertLessEqual({"health", "pim", "icloud", "web", "photos", "store"}, set(profile["except"]))
+        self.assertEqual(self.pool_script("add", "--keep", "health,typo").returncode, 2)
 
     def test_a_full_pool_takes_another_kind_only_after_a_delete(self):
         self.env["IOS_SIM_POOL_SIZE"] = "2"
@@ -295,7 +295,7 @@ class IosSimTests(unittest.TestCase):
         self.assertFalse([call for call in self.calls() if call.startswith("delete")], before)
 
     def test_delete_removes_the_simulator_and_its_records(self):
-        first, second = (self.pool_script("add", "--keep", "icloud").stdout.strip() for _ in range(2))
+        first, second = (self.pool_script("add", "--keep", "health").stdout.strip() for _ in range(2))
         self.assertEqual(self.pool_script("delete", first).returncode, 0)
         self.assertIn(f"delete {first}", self.calls())
         self.assertEqual([p.name for p in self.home.rglob(f"{first}*")], [])

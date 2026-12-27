@@ -33,7 +33,7 @@ IOS_SIM_PROFILE=~/.config/ios-sim/profile.json
 | `IOS_SIM_POOL_SIZE` | `4` | Most simulators in the pool, of all kinds, yours included |
 | `IOS_SIM_IPHONE`, `IOS_SIM_IPAD` | `iPhone 17`, `iPad Pro 13-inch (M5)` | Device types it creates |
 | `IOS_SIM_SLIM` | `1` | `0` keeps simulators stock |
-| `IOS_SIM_PROFILE` | `scripts/simslim-profile.json` | Which services slimming keeps, as `{"name": "mine", "except": ["store", "photos"]}` |
+| `IOS_SIM_PROFILE` | `scripts/simslim-profile.json` | Which services slimming keeps, as `{"name": "mine", "except": ["store", "photos", "icloud", "web"]}` |
 | `IOS_SIM_BUILD_ROOT` | none | One folder outside checkouts that `-derivedDataPath` may use |
 
 If the Mac still runs an older copy of these helpers, point `IOS_SIM_HOME` at its folder so that both use the same locks. The older copy ignores reservations, so replace it soon.
@@ -48,11 +48,14 @@ To put simulators of your own in the pool, for example where each new one needs 
 
 ## Slimming
 
-The first time a pool simulator boots, [simslim](https://github.com/MobAI-App/simslim) turns off its background services, and they stay off. App Store, push and photo services stay on. Siri, Spotlight, iCloud, keychain sync, widgets, Contacts, Calendar, HealthKit and universal links do not work on a slim simulator.
+The first time a pool simulator boots, [simslim](https://github.com/MobAI-App/simslim) turns off its background services, and they stay off. App Store, push, photo, iCloud, keychain sync and universal link services stay on. Siri, Spotlight, widgets, Contacts, Calendar and HealthKit do not work on a slim simulator.
 
-- `sim-pool.sh add --keep icloud,web` makes a simulator that keeps those categories. The categories are `widgets`, `siri`, `search`, `icloud`, `store`, `pim`, `web`, `family`, `health`, `photos`, `apps`, `messaging`, `connectivity`, `telemetry`, `mdm` and `other`.
-- `simslim enable <udid> icloud` turns a category back on until the simulator is slimmed again, and `simslim off <udid>` undoes all of it.
+On an iPhone 17 simulator with iOS 27.2, slimming cut memory from about 3.9 GB to 1.3 GB, and processes from about 300 to 106. Leaving out `icloud` and `web` saves another 0.1 GB.
+
+- `sim-pool.sh add --keep health,pim` makes a simulator that keeps those categories. The categories are `widgets`, `siri`, `search`, `icloud`, `store`, `pim`, `web`, `family`, `health`, `photos`, `apps`, `messaging`, `connectivity`, `telemetry`, `mdm` and `other`.
+- `simslim enable <udid> health` turns a category back on until the simulator is slimmed again, and `simslim off <udid>` undoes all of it.
 - `IOS_SIM_PROFILE` names a profile that keeps more, and `IOS_SIM_SLIM=0` in the config file turns slimming off on this Mac.
+- A simulator that is already slim keeps the services it has. To apply a changed profile, run `simslim off <udid>`; the next boot slims it again.
 
 ## Cleanup on a schedule
 

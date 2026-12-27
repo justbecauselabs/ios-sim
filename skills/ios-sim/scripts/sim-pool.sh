@@ -7,7 +7,7 @@
 #   sim-pool.sh list                         show each one, its state, who holds it and the services it keeps
 #   sim-pool.sh add [iphone|ipad] [--device TYPE] [--runtime ID] [--keep CATEGORY,...]
 #                                            create a simulator, add it to the pool and reserve it for you. --keep names
-#                                            simslim categories to leave on, such as icloud,web
+#                                            simslim categories to leave on, such as health,pim
 #   sim-pool.sh delete UDID                  delete one that add or reserve created and no other agent holds
 #
 # reserve takes a free simulator, or one whose holder's checkout is gone, or one its holder has not used for
