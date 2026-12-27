@@ -1,21 +1,20 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="ios-utils: one small pool of iOS simulators, shared by all your coding agents" width="100%">
+  <img src="assets/banner.svg" alt="ios-sim: run several coding agents on one Mac, each with its own iOS simulator" width="100%">
 </p>
 
-Run several coding agents on one Mac and each one wants its own iOS simulator.
-They tap through each other's apps, start builds on top of each other, and use up
-the Mac's CPU and memory.
+Run several coding agents on one Mac, each with its own iOS simulator.
 
-`ios-utils` gives them one small pool to share. An agent reserves a simulator,
-uses it, and frees it for the next one. It is a set of bash scripts, plus an
-[agent skill](skills/ios-sim/SKILL.md) that teaches your agents to use them.
+Without coordination, agents tap through each other's apps, start builds on top of
+each other, and boot simulators until the Mac slows down. `ios-sim` is a set of bash
+scripts that prevents that, plus an [agent skill](skills/ios-sim/SKILL.md) that
+teaches your agents to use them.
 
-- **A shared pool.** The scripts let only the agent that reserved a simulator boot
-  it and drive it.
+- **One agent per simulator.** An agent reserves a simulator before it uses it. The
+  scripts refuse everyone else until it is free again.
+- **Limits you set.** You choose how many simulators run at once and how much memory
+  stays free. Builds run one at a time.
 - **Slim simulators.** Background services that most apps don't need are turned
   off the first time a simulator boots.
-- **Limits you set.** You choose how many simulators exist, how many run at once,
-  and how much memory stays free.
 - **Helpers for common jobs.** Install, launch, tap, type, take a screenshot, open
   a link, grant a permission, send a push, read logs.
 
@@ -39,8 +38,8 @@ You need an Apple silicon Mac with Xcode and [Homebrew](https://brew.sh).
 
 ```sh
 brew install jq xcbeautify cameroncooke/axe/axe mobai-app/tap/simslim
-git clone https://github.com/justbecauselabs/ios-utils
-cd ios-utils
+git clone https://github.com/justbecauselabs/ios-sim
+cd ios-sim
 ./scripts/link-skills.sh
 ```
 
@@ -55,9 +54,10 @@ Then ask an agent to do something in your app's repository:
 
 ## How it works
 
-<img src="assets/pool.svg" alt="Three agents each hold one simulator in a pool of four. Two are booted, the third agent waits to boot its own, and the fourth simulator is free." width="100%">
+<img src="assets/pool.svg" alt="Three agents each hold one simulator. Two are booted, and the third agent waits to boot its own." width="100%">
 
-Nobody owns a simulator. An agent holds one until it frees it:
+Simulators are shared across every repository on the Mac. An agent holds one until
+it frees it:
 
 <img src="assets/lifecycle.svg" alt="Reserve, boot, drive, free. A simulator unused for 10 minutes can be shut down to make room, and after 30 minutes it can go to an agent that is waiting." width="100%">
 
@@ -96,10 +96,10 @@ flowchart LR
     wait -- after 20 minutes --> later[Exit 75:<br>try again later]
 ```
 
-### Agents decide what is in the pool
+### Other devices
 
-An agent that needs another device, or a service that slimming turns off, can
-change the pool:
+The scripts keep a small shared pool of simulators and create them as needed. An
+agent that needs another device, or a service that slimming turns off, can add one:
 
 ```sh
 $S/sim-pool.sh list
@@ -107,7 +107,7 @@ $S/sim-pool.sh delete <UDID>
 $S/sim-pool.sh add --device "iPhone 17 Pro" --keep health,pim
 ```
 
-The pool never grows past its maximum size. `delete` refuses a simulator that
+When the pool is full, the agent deletes a free one first. `delete` refuses a simulator that
 another agent holds. It also refuses one that you put in the pool yourself.
 
 ### Builds take turns

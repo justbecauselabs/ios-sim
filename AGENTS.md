@@ -1,4 +1,4 @@
-# Working on ios-utils
+# Working on ios-sim
 
 This file is for changing this repository. To use a simulator, read
 [the ios-sim skill](skills/ios-sim/SKILL.md) instead.
