@@ -210,6 +210,21 @@ class IosSimTests(unittest.TestCase):
         self.assertEqual([row.split("\t")[0] for row in (self.home / "simulators.tsv").read_text().splitlines()],
                          [udid("B"), udid("C")])
 
+    # Tools
+
+    def test_a_missing_tool_stops_with_its_install_command(self):
+        self.devices(("A", "One", "Booted"))
+        for tool, command, args in [
+            ("axe", "brew install cameroncooke/axe/axe", ["sim-ui.sh", "tap_id", "send"]),
+            ("simslim", "brew install mobai-app/tap/simslim", ["task-simulator.sh", "mine"]),
+            ("xcbeautify", "brew install xcbeautify", ["xcb.sh", "build"]),
+        ]:
+            (self.root / "stubs" / tool).unlink()
+            result = self.run_script(*args, SIM_DEVICE="One", IOS_SIM_SLIM="1")
+            self.assertEqual(result.returncode, 1, tool)
+            self.assertIn(f"{tool} is not installed. Install it with: {command}\n", result.stderr)
+        self.assertEqual(self.calls(), [])
+
     # Build
 
     def test_build_output_must_stay_in_the_checkout(self):

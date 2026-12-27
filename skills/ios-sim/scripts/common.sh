@@ -36,30 +36,17 @@ if [[ -z "${DEVELOPER_DIR:-}" ]]; then
 fi
 export DEVELOPER_DIR
 
-# The mise.toml beside these scripts pins each tool and mise.lock holds each download's SHA-256 (macos-arm64 only).
-# The user's global mise config is ignored. MISE_EXPERIMENTAL makes mise 2026.1 check downloads against mise.lock.
-pinned_mise() {
-    MISE_TRUSTED_CONFIG_PATHS="$SIM_SCRIPTS${MISE_TRUSTED_CONFIG_PATHS:+:$MISE_TRUSTED_CONFIG_PATHS}" \
-        MISE_IGNORED_CONFIG_PATHS="$HOME/.config/mise" MISE_EXPERIMENTAL=1 mise -C "$SIM_SCRIPTS" "$@"
-}
-
-# Prints the path of a tool (simslim, xcbeautify, axe): the pinned one, installed with mise when it is missing, or
-# without mise whatever is on PATH.
-tool_path() {
-    local key
+# Fails, naming the command that installs it, when a tool the helpers need is not on PATH.
+need_tool() {
+    local install
+    command -v "$1" > /dev/null && return 0
     case "$1" in
-        simslim) key="github:MobAI-App/simslim" ;;
-        xcbeautify) key="github:cpisciotta/xcbeautify" ;;
-        axe) key="github:cameroncooke/AXe" ;;
-        *) echo "Unknown tool: $1" >&2; return 1 ;;
+        axe) install="brew install cameroncooke/axe/axe" ;;
+        simslim) install="brew install mobai-app/tap/simslim" ;;
+        *) install="brew install $1" ;;
     esac
-    if ! command -v mise > /dev/null; then
-        command -v "$1" && return 0
-        echo "$1 is missing. Install mise (https://mise.jdx.dev) for the pinned one, or put $1 on PATH." >&2
-        return 1
-    fi
-    pinned_mise which "$1" 2> /dev/null && return 0
-    pinned_mise install --quiet "$key" >&2 && pinned_mise which "$1"
+    echo "$1 is not installed. Install it with: $install" >&2
+    return 1
 }
 
 # Takes a Mac-wide slot on file descriptor $1, named $2, waiting at most $3 seconds, and records who holds it.
@@ -92,6 +79,7 @@ drop_slot() { eval "exec $1>&-"; }
 # A Mac with no simulators answers with no lines.
 simulator_rows() {
     local json
+    need_tool jq || return 1
     json="$(xcrun simctl list -j devices 2> /dev/null)" && [[ -n "$json" ]] || return 1
     printf '%s' "$json" | jq -r '.devices[][] | [.udid, .state, .name, ((.lastUsedAt // "") | try fromdateiso8601 catch 0)] | @tsv'
 }
@@ -106,9 +94,7 @@ is_slim() {
 
 # Slims a simulator with the profile beside these scripts. Extra arguments go to `simslim on`.
 slim_simulator() {
-    local simslim
-    simslim="$(tool_path simslim)" || return 1
-    "$simslim" on "$1" --profile "${IOS_SIM_PROFILE:-$SIM_SCRIPTS/simslim-profile.json}" "${@:2}" >&2
+    simslim on "$1" --profile "${IOS_SIM_PROFILE:-$SIM_SCRIPTS/simslim-profile.json}" "${@:2}" >&2
 }
 
 # Memory the Mac can hand out without swapping, in MB: free, inactive and speculative pages. Purgeable pages are left

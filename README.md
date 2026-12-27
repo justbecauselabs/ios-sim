@@ -16,9 +16,8 @@ git clone https://github.com/justbecauselabs/ios-utils
 ln -s "$PWD/ios-utils/skills/ios-sim" ~/.agents/skills/ios-sim
 ```
 
-The scripts also run on their own, from any path. They need Xcode, `jq` and
-[mise](https://mise.jdx.dev). [Setup](skills/ios-sim/references/setup.md) lists
-the settings.
+The scripts also run on their own, from any path. [Setup](skills/ios-sim/references/setup.md)
+lists the tools to install and the settings.
 
 ## Development
 

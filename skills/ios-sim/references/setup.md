@@ -1,6 +1,12 @@
 # Setting up a Mac
 
-Nothing is required beyond Xcode, `jq` and [mise](https://mise.jdx.dev), which installs the tools pinned in `scripts/mise.toml` on first use and checks them against `scripts/mise.lock` (Apple silicon only). Without mise the helpers use `axe`, `xcbeautify` and `simslim` from `PATH`.
+Install Xcode, then:
+
+```sh
+brew install jq xcbeautify cameroncooke/axe/axe mobai-app/tap/simslim
+```
+
+A helper that needs a missing tool stops and prints the command for it. simslim is not needed with `IOS_SIM_SLIM=0`.
 
 ## Settings
 

@@ -27,10 +27,10 @@ A simulator booted without the Simulator app counts a hardware keyboard as attac
 
 ## AXe directly
 
-For what the steps do not cover, use the pinned AXe: `AXE=$($S/tool.sh axe)`.
+For what the steps do not cover, call `axe` yourself.
 
-- **Compact screen, checked actions.** `"$AXE" describe-ui --agent --view navigation --udid "$UDID"` prints rows such as `e123|tap|button|Settings|` and a `snapshotId` valid for about a minute. Then `"$AXE" tap --agent --snapshot-id <id> --ref e123 --udid "$UDID"`, or `"$AXE" type 'text' --agent --focus --snapshot-id <id> --ref <ref> --udid "$UDID"`. AXe refuses an action whose target changed. Use it when an element has no accessibility id.
-- **Errors to branch on.** `"$AXE" --output json tap …`, with the option before the subcommand, returns a typed `error.code` such as `elementNotFound`.
-- **Settings.** `"$AXE" settings set --text-size <size>` checks Dynamic Type, and `settings show` prints the current ones. Put back what you change.
-- **Gestures.** `tap --hold 1`, `tap --count 2`, `gesture pinch` and `drag --hold`. `"$AXE" <command> --help` lists the options.
+- **Compact screen, checked actions.** `axe describe-ui --agent --view navigation --udid "$UDID"` prints rows such as `e123|tap|button|Settings|` and a `snapshotId` valid for about a minute. Then `axe tap --agent --snapshot-id <id> --ref e123 --udid "$UDID"`, or `axe type 'text' --agent --focus --snapshot-id <id> --ref <ref> --udid "$UDID"`. AXe refuses an action whose target changed. Use it when an element has no accessibility id.
+- **Errors to branch on.** `axe --output json tap …`, with the option before the subcommand, returns a typed `error.code` such as `elementNotFound`.
+- **Settings.** `axe settings set --text-size <size>` checks Dynamic Type, and `settings show` prints the current ones. Put back what you change.
+- **Gestures.** `tap --hold 1`, `tap --count 2`, `gesture pinch` and `drag --hold`. `axe <command> --help` lists the options.
 - **Wait, don't sleep.** Add `--wait-timeout 8` to a tap, and `--until-id <id>` to a swipe.

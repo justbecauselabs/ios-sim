@@ -64,6 +64,7 @@ for id in $(grep -E "$UDID_PATTERN" "$record" 2> /dev/null || true); do
     fi
 done
 
+[[ "${IOS_SIM_SLIM:-1}" == 0 ]] || need_tool simslim || exit 1
 # Without a runtime, simctl picks the newest one that supports the device type.
 if [[ -n $runtime ]]; then
     udid=$(xcrun simctl create "$name" "$device" "$runtime")

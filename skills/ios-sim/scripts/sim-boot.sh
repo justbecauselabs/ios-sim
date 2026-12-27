@@ -32,6 +32,7 @@ if [[ "$state" != Booted ]]; then
         wait_for_simulator_room "$wait_for" || exit 75
         # Slimming keeps services off until undone, so only a simulator made here gets it, never a person's own.
         if [[ "${IOS_SIM_SLIM:-1}" != 0 && "$(simulator_owner "$udid")" != "no checkout" ]] && ! is_slim "$udid"; then
+            need_tool simslim || exit 1
             echo "Slimming $1 ($udid) as it boots." >&2
             slim_simulator "$udid" 8>&- || { echo "Could not slim it; booting it stock." >&2; xcrun simctl boot "$udid" 8>&- || true; }
         else

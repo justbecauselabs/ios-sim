@@ -7,7 +7,7 @@ description: "Use whenever you build an Apple app with xcodebuild, run its tests
 
 Agents working side by side share one Mac's cores and memory. A stock booted simulator costs 2 to 3 GB, about 1 GB slimmed, and a handful at once swaps the Mac to a crawl. These helpers hold the limit across every repository: **one xcodebuild at a time, and at most two booted simulators, fewer when memory is short.** They only work if everyone uses them, so never go around them.
 
-Below, `$S` is this skill's `scripts/` folder. Run the helpers from the checkout you work in. They need Xcode, `jq` and, for the pinned tools, [mise](https://mise.jdx.dev).
+Below, `$S` is this skill's `scripts/` folder. Run the helpers from the checkout you work in. If one says a tool is not installed, it prints the command that installs it.
 
 ## Build
 

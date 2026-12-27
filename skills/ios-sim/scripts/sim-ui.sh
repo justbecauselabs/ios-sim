@@ -13,7 +13,7 @@ if [[ -z "${BASH_VERSION:-}" ]]; then echo "sim-ui.sh is bash: run it as a comma
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 # A failure stops here: exit when run, return when sourced.
 _sim_setup() {
-    AXE="${AXE:-$(tool_path axe)}" && [[ -n "$AXE" ]] || return 1
+    need_tool axe || return 1
     SIM_DEVICE="${SIM_DEVICE:-$(task_device)}" && [[ -n "$SIM_DEVICE" ]] || return 1
     # Finishing must not boot a simulator that is already shut down.
     [[ "${1:-}" == sim_done ]] || SIM_DEVICE="$(/bin/bash "$SIM_SCRIPTS/sim-boot.sh" "$SIM_DEVICE")" || return 75
@@ -29,15 +29,15 @@ launch_app() {
     xcrun simctl launch "$SIM_DEVICE" "$SIM_BUNDLE" "$@" > /dev/null
 }
 shot() { mkdir -p "$SIM_OUT" && xcrun simctl io "$(sim_udid)" screenshot "$SIM_OUT/$1.png" > /dev/null 2>&1 || { echo "Screenshot $1 failed." >&2; return 1; }; echo "$SIM_OUT/$1.png"; }
-tap_id() { "$AXE" tap --id "$1" --udid "$(sim_udid)" --wait-timeout 8 --post-delay 1 > /dev/null 2>&1 || { echo "MISSING id $1" >&2; return 1; }; }
-tap_label() { "$AXE" tap --label "$1" --udid "$(sim_udid)" --wait-timeout 8 --post-delay 1 > /dev/null 2>&1 || { echo "MISSING label $1" >&2; return 1; }; }
-tap_xy() { "$AXE" tap -x "$1" -y "$2" --udid "$(sim_udid)" --post-delay 1 > /dev/null 2>&1; }
+tap_id() { axe tap --id "$1" --udid "$(sim_udid)" --wait-timeout 8 --post-delay 1 > /dev/null 2>&1 || { echo "MISSING id $1" >&2; return 1; }; }
+tap_label() { axe tap --label "$1" --udid "$(sim_udid)" --wait-timeout 8 --post-delay 1 > /dev/null 2>&1 || { echo "MISSING label $1" >&2; return 1; }; }
+tap_xy() { axe tap -x "$1" -y "$2" --udid "$(sim_udid)" --post-delay 1 > /dev/null 2>&1; }
 # Types into the focused field, then checks that some field holds exactly what was typed and says so when none does.
 # A simulator can be left with Shift held down: every later key then arrives shifted ("HELLO< WORLD?") and pressing
 # Shift again does not release it. It survives relaunching the app. reset_keyboard clears it. A secure field, or text
 # that autocorrection rewrites, also reports MISTYPED, since the tree does not hold what was typed.
 type_text() {
-    printf '%s' "$1" | "$AXE" type --stdin --udid "$(sim_udid)" > /dev/null 2>&1
+    printf '%s' "$1" | axe type --stdin --udid "$(sim_udid)" > /dev/null 2>&1
     # AXe 2.2 returns once the keys are sent; iOS may still be inserting a long text, so poll for up to 8 s.
     local tries
     for tries in {1..16}; do
@@ -65,7 +65,7 @@ soft_keyboard() {
     case "$1" in on) "$tool" "$(sim_udid)" off ;; off) "$tool" "$(sim_udid)" on ;; *) echo "usage: soft_keyboard on|off" >&2; return 2 ;; esac
 }
 soft_type() {
-    screen | TYPED="$1" AXE="$AXE" UDID="$(sim_udid)" python3 -I -c 'import json, os, subprocess, sys
+    screen | TYPED="$1" UDID="$(sim_udid)" python3 -I -c 'import json, os, subprocess, sys
 keys = {}
 def walk(node):
     if isinstance(node, list):
@@ -83,7 +83,7 @@ missing = sorted({c for c in text if ("space" if c == " " else c.lower()) not in
 if missing: sys.exit("NO KEY for " + "".join(missing) + ": run soft_keyboard on and focus a field first.")
 for typed, c in enumerate(text):
     x, y = keys["space" if c == " " else c.lower()]
-    tap = subprocess.run([os.environ["AXE"], "tap", "-x", str(int(x)), "-y", str(int(y)), "--udid", os.environ["UDID"]], capture_output=True, text=True)
+    tap = subprocess.run(["axe", "tap", "-x", str(int(x)), "-y", str(int(y)), "--udid", os.environ["UDID"]], capture_output=True, text=True)
     if tap.returncode != 0: sys.exit("TAP FAILED after " + repr(text[:typed]) + ": " + (tap.stderr or tap.stdout).strip())'
 }
 # Restarts the simulator, which is the only thing that releases a stuck Shift key. The app has to be launched again after it.
@@ -91,12 +91,12 @@ reset_keyboard() { xcrun simctl shutdown "$SIM_DEVICE"; /bin/bash "$SIM_SCRIPTS/
 # Shuts the simulator down when the check is finished, so it stops holding a simulator slot and its memory.
 sim_done() { xcrun simctl shutdown "$SIM_DEVICE" 2>/dev/null || true; }
 # Keep swipes in the middle of the screen. A swipe that starts near the bottom edge sends the app to the home screen.
-swipe() { "$AXE" swipe --start-x "$1" --start-y "$2" --end-x "$3" --end-y "$4" --duration 0.4 --udid "$(sim_udid)" > /dev/null 2>&1 && sleep 1.5; }
-screen() { "$AXE" describe-ui --udid "$(sim_udid)" 2>/dev/null; }
+swipe() { axe swipe --start-x "$1" --start-y "$2" --end-x "$3" --end-y "$4" --duration 0.4 --udid "$(sim_udid)" > /dev/null 2>&1 && sleep 1.5; }
+screen() { axe describe-ui --udid "$(sim_udid)" 2>/dev/null; }
 # Scrolls up the screen until the element with this accessibility id is visible (at most 10 swipes).
-scroll_to() { "$AXE" swipe --start-x 200 --start-y 600 --end-x 200 --end-y 300 --duration 0.4 --until-id "$1" --udid "$(sim_udid)" > /dev/null 2>&1 || { echo "MISSING id $1" >&2; return 1; }; }
+scroll_to() { axe swipe --start-x 200 --start-y 600 --end-x 200 --end-y 300 --duration 0.4 --until-id "$1" --udid "$(sim_udid)" > /dev/null 2>&1 || { echo "MISSING id $1" >&2; return 1; }; }
 # Switches the simulator to the dark or light theme, so a visual change is checked in both.
-appearance() { "$AXE" settings set --appearance "$1" --udid "$(sim_udid)" > /dev/null 2>&1 || { echo "appearance $1 failed" >&2; return 1; }; }
+appearance() { axe settings set --appearance "$1" --udid "$(sim_udid)" > /dev/null 2>&1 || { echo "appearance $1 failed" >&2; return 1; }; }
 app_alive() {
     [[ -n "${SIM_BUNDLE:-}" ]] || { echo "Set SIM_BUNDLE to the app's bundle id." >&2; return 2; }
     xcrun simctl spawn "$(sim_udid)" launchctl list 2> /dev/null | grep -F "$SIM_BUNDLE"

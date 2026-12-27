@@ -18,6 +18,7 @@
 set -uo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/common.sh"
 [[ $# -gt 0 ]] || { echo "usage: ${0##*/} <xcodebuild arguments>" >&2; exit 2; }
+need_tool xcbeautify || exit 1
 
 args=("$@")
 extra=(-skipMacroValidation -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO)
@@ -71,12 +72,7 @@ log="${XCB_LOG:-}"
 if [[ -z "$log" && -n "$derived" ]]; then log="$derived/xcb.log"; fi
 if [[ -z "$log" ]]; then log="$(mktemp -t xcb).log"; fi
 mkdir -p "$(dirname "$log")"
-if beautify="$(tool_path xcbeautify)"; then
-    filter=("$beautify" -q --is-ci --disable-logging --disable-colored-output)
-else
-    echo "xcbeautify is unavailable; printing error lines only." >&2
-    filter=(grep -E "error:|\*\* .* FAILED \*\*")
-fi
+filter=(xcbeautify -q --is-ci --disable-logging --disable-colored-output)
 
 # Tests run on a booted simulator. xcodebuild would boot a shut-down one itself, past the simulator cap, so the
 # destination is booted through sim-boot.sh first. A name= destination becomes id=, so the running xcodebuild names

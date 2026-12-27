@@ -13,7 +13,7 @@ git init -q "$work/repo"
 cd "$work/repo"
 export SIM_OUT="${SIM_OUT:-$work/shots}"
 
-step "tools"; for tool in axe simslim xcbeautify; do "$S/tool.sh" "$tool"; done
+step "tools"; bash -c 'source "$1/common.sh"; for tool in jq axe simslim xcbeautify; do need_tool "$tool" || exit; done' _ "$S"
 step "create and slim"; udid="$("$S/task-simulator.sh" smoke)"
 [[ "$("$S/task-simulator.sh" smoke)" == "$udid" ]]
 step "boot"; [[ "$("$S/sim-boot.sh" "$udid")" == "$udid" ]]
