@@ -31,10 +31,13 @@ directly goes around the limits.
 
 ## How much it saves
 
-<img src="assets/slimming.svg" alt="Before and after slimming. One simulator goes from 3.2 GB of memory to 1.3 GB, and from about 230 processes to about 100. Four simulators would go from 13.0 GB to 5.0 GB." width="100%">
+<img src="assets/slimming.svg" alt="Before and after slimming. One simulator goes from 3.2 GB of memory to 1.3 GB, and from about 230 processes to about 100. CPU time in the first 5 minutes after boot goes from 505 seconds to 113. Four simulators would go from 13.0 GB to 5.0 GB." width="100%">
 
-<sub>Measured on an M5 MacBook with 32 GB and iOS 27.2, over 4 boots. Stock memory
-varies: an earlier run saw 3.8 to 3.9 GB.</sub>
+<sub>Measured on an M5 MacBook with 32 GB and iOS 27.2, with other work running. Memory
+and processes are from 4 boots, and CPU is from 6. Stock memory varies: an earlier run
+saw 3.8 to 3.9 GB.</sub>
+
+The CPU saving is at startup. Once a simulator settles, it uses little CPU either way.
 
 Some iOS features, such as Siri and widgets, don't work on a slim simulator.
 [The setup guide](skills/ios-sim/references/setup.md#slimming) shows how to keep the
@@ -62,7 +65,7 @@ Then ask an agent in your app's repository:
 ## Built on
 
 - [simslim](https://github.com/MobAI-App/simslim) by MobAI turns off the background
-  services. All of the memory savings above come from it.
+  services. All of the savings above come from it.
 - [AXe](https://github.com/cameroncooke/AXe) by Cameron Cooke does every tap, swipe
   and keystroke, and reads what is on screen.
 - [xcbeautify](https://github.com/cpisciotta/xcbeautify) by cpisciotta shortens
