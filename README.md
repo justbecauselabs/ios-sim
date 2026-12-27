@@ -21,16 +21,17 @@ uses it, and frees it for the next one. It is a set of bash scripts, plus an
 
 ## What it saves
 
-<img src="assets/slimming.svg" alt="Before and after slimming. One simulator goes from 3.9 GB of memory to 1.3 GB, and from about 300 processes to 106. Four simulators would go from 15.6 GB to 5.2 GB." width="100%">
+<img src="assets/slimming.svg" alt="Before and after slimming. One simulator goes from 3.2 GB of memory to 1.3 GB, and from about 230 processes to about 100. Four simulators would go from 13.0 GB to 5.0 GB." width="100%">
 
 | One iPhone 17 simulator | Before | After |
 | --- | --- | --- |
-| Memory | 3.9 GB | 1.3 GB |
-| Processes | about 300 | 106 |
+| Memory | 3.2 GB | 1.3 GB |
+| Processes | about 230 | about 100 |
 
 <sub>Measured on an M5 MacBook with 32 GB, iOS 27.2 and simslim 0.16.0, with
-`simslim measure` 2 minutes after opening Settings. The totals for several
-simulators multiply the result for one.</sub>
+`simslim measure`: 4 boots, alternating stock and slim, 5 samples each after 5 idle
+minutes. It varies by boot: an earlier run saw 3.8 to 3.9 GB before slimming. The
+totals for several simulators multiply the result for one.</sub>
 
 ## Quick start
 

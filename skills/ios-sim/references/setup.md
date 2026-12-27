@@ -50,7 +50,7 @@ To put simulators of your own in the pool, for example where each new one needs 
 
 The first time a pool simulator boots, [simslim](https://github.com/MobAI-App/simslim) turns off its background services, and they stay off. App Store, push, photo, iCloud, keychain sync and universal link services stay on. Siri, Spotlight, widgets, Contacts, Calendar and HealthKit do not work on a slim simulator.
 
-On an iPhone 17 simulator with iOS 27.2, slimming cut memory from about 3.9 GB to 1.3 GB, and processes from about 300 to 106. Leaving out `icloud` and `web` saves another 0.1 GB.
+On an iPhone 17 simulator with iOS 27.2, slimming cut memory from about 3.2 GB to 1.3 GB, and processes from about 230 to 100. Stock varies by boot: an earlier run saw 3.8 to 3.9 GB and about 300 processes. Leaving out `icloud` and `web` saves another 0.1 GB.
 
 - `sim-pool.sh add --keep health,pim` makes a simulator that keeps those categories. The categories are `widgets`, `siri`, `search`, `icloud`, `store`, `pim`, `web`, `family`, `health`, `photos`, `apps`, `messaging`, `connectivity`, `telemetry`, `mdm` and `other`.
 - `simslim enable <udid> health` turns a category back on until the simulator is slimmed again, and `simslim off <udid>` undoes all of it.
