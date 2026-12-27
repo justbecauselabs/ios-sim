@@ -14,26 +14,36 @@ Put this Mac's settings in `~/.config/ios-sim/config`, one `NAME=value` per line
 
 | Name | Default | Meaning |
 | --- | --- | --- |
-| `IOS_SIM_HOME` | `~/.ios-sim` | Locks, ledger, caches and screenshots |
-| `IOS_SIM_RECORD` | `ios-sim-simulators` | File in a checkout's Git directory that lists its simulators, one UDID per line |
+| `IOS_SIM_HOME` | `~/.ios-sim` | Locks, pool, reservations, caches and screenshots |
+| `IOS_SIM_OWNER` | the checkout | Who holds a reservation. Set it per agent, not in the config file |
 | `IOS_SIM_CAP` | `2` | Most simulators booted at once |
 | `IOS_SIM_NEED_MB`, `IOS_SIM_RESERVE_MB` | `1536`, `4096` | Free memory a boot needs, and what must stay free on top |
-| `IOS_SIM_WAIT`, `IOS_SIM_BUILD_WAIT` | `1200`, `3600` | Seconds to wait for a boot, and for the build slot |
-| `IOS_SIM_IDLE_MINUTES` | `10` | How long a simulator sits unused before the sweep shuts it down |
+| `IOS_SIM_WAIT`, `IOS_SIM_BUILD_WAIT` | `1200`, `3600` | Seconds to wait for a simulator or a boot, and for the build slot |
+| `IOS_SIM_IDLE_MINUTES` | `10` | How long a reserved simulator sits unused before it may be shut down |
+| `IOS_SIM_LEASE_MINUTES` | `30` | How long before it may go to another agent that needs one |
+| `IOS_SIM_POOL_SIZE` | `2` | Most simulators of each kind that `reserve` creates |
+| `IOS_SIM_IPHONE`, `IOS_SIM_IPAD` | `iPhone 17`, `iPad Pro 13-inch (M5)` | Device types it creates |
 | `IOS_SIM_SLIM` | `1` | `0` keeps simulators stock |
 | `IOS_SIM_PROFILE` | `scripts/simslim-profile.json` | Which services slimming keeps |
 | `IOS_SIM_BUILD_ROOT` | none | One folder outside checkouts that `-derivedDataPath` may use |
 
-If another tool on the Mac already runs a copy of these helpers, point `IOS_SIM_HOME` and `IOS_SIM_RECORD` at its folder and file name. The locks only work when everyone opens the same ones.
+If the Mac still runs an older copy of these helpers, point `IOS_SIM_HOME` at its folder so that both use the same locks. The older copy ignores reservations, so replace it soon.
+
+## Pool
+
+By default `reserve` creates simulators as they are needed, up to `IOS_SIM_POOL_SIZE` of each kind, and keeps them.
+
+To choose them yourself, for example where each new simulator needs a person's approval, list them in `$IOS_SIM_HOME/shared-simulators`, one `<UDID> <iphone|ipad> <name>` per line. Then nothing is ever created. `xcrun simctl list devices` shows the UDIDs.
+
+`reserve` never hands out a simulator that is booted without a reservation, because a person may be using it. No helper ever erases or deletes a simulator.
 
 ## Slimming
 
-[simslim](https://github.com/MobAI-App/simslim) turns off background services in the simulators `task-simulator.sh` makes: about 95 processes instead of 300. The App Store and Photos services stay on. If a feature under test needs another one, make that simulator with `IOS_SIM_SLIM=0`, and boot it with the same setting.
+The first time a pool simulator boots, [simslim](https://github.com/MobAI-App/simslim) turns off its background services, and they stay off. App Store, push and photo services stay on. Siri, Spotlight, iCloud, keychain sync, widgets, Contacts, Calendar, HealthKit and universal links do not work on a slim simulator.
 
-## Shared simulators
+- `simslim enable <udid> icloud` turns a category back on until the simulator is slimmed again, and `simslim off <udid>` undoes all of it.
+- `IOS_SIM_PROFILE` names a profile that keeps more, and `IOS_SIM_SLIM=0` in the config file turns slimming off on this Mac.
 
-Some hosts ask a person to approve every new simulator. There, list existing ones in `$IOS_SIM_HOME/shared-simulators`, one `<UDID> <iphone|ipad> <name>` per line. `task-simulator.sh` then hands those out and creates nothing. A checkout keeps the one it was given. The sweep never shuts down or deletes them.
+## Cleanup on a schedule
 
-## Sweep on a schedule
-
-`sim-boot.sh` sweeps only when there is no room. To free memory sooner, have launchd run `sim-sweep.sh` every 5 minutes, with a `PATH` that has `jq`.
+`sim-boot.sh` runs `sim-sweep.sh` only when there is no room. To free memory sooner, have launchd run it every 5 minutes, with a `PATH` that has `jq`.

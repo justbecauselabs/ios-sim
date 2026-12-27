@@ -6,8 +6,8 @@
 #
 # A simulator that is already booted is returned at once. Otherwise it waits, up to IOS_SIM_WAIT seconds (default
 # 1200), first for the slot and then for room, printing which simulators are booted and whose they are. It exits 75
-# when the wait runs out or the simulator list cannot be read. A stock simulator that a checkout made is slimmed as it
-# boots; IOS_SIM_SLIM=0 boots it stock.
+# when the wait runs out or the simulator list cannot be read. A pool simulator boots only for the agent that reserved it
+# with sim-pool.sh, and is slimmed the first time; IOS_SIM_SLIM=0 boots it stock.
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/common.sh"
 [[ $# -eq 1 ]] || { echo "usage: ${0##*/} <UDID or name>" >&2; exit 2; }
@@ -24,14 +24,26 @@ else
 fi
 state="$(printf '%s\n' "$rows" | awk -F'\t' -v id="$udid" '$1 == id { print $2 }')"
 [[ -n "$udid" && -n "$state" ]] || { echo "No simulator called $1." >&2; exit 1; }
+pooled=0
+if in_pool "$udid"; then
+    pooled=1
+    owner="$(sim_owner)" || exit 1
+    take_slot 6 pool 60 || exit 75
+    if [[ "$(sim_holder "$udid")" != "$owner" ]]; then
+        echo "$1 ($udid) is $(describe_holder "$udid"), not by you. Get one with sim-pool.sh reserve." >&2
+        exit 1
+    fi
+    touch_simulator "$udid"
+    drop_slot 6
+fi
 touch_simulator "$udid"
 
 if [[ "$state" != Booted ]]; then
     SLOT_LABEL="sim-boot.sh $1" take_slot 8 simulator-boot "$wait_for" || exit 75
     if [[ "$(state_of "$udid")" != Booted ]]; then
         wait_for_simulator_room "$wait_for" || exit 75
-        # Slimming keeps services off until undone, so only a simulator made here gets it, never a person's own.
-        if [[ "${IOS_SIM_SLIM:-1}" != 0 && "$(simulator_owner "$udid")" != "no checkout" ]] && ! is_slim "$udid"; then
+        # Slimming keeps services off until `simslim off`, so a simulator outside the pool is left as it is.
+        if [[ "${IOS_SIM_SLIM:-1}" != 0 && $pooled == 1 ]] && ! is_slim "$udid"; then
             need_tool simslim || exit 1
             echo "Slimming $1 ($udid) as it boots." >&2
             slim_simulator "$udid" 8>&- || { echo "Could not slim it; booting it stock." >&2; xcrun simctl boot "$udid" 8>&- || true; }

@@ -7,24 +7,37 @@
 #   sim-ui.sh tap_id composer-input; sim-ui.sh type_text "Hello"; sim-ui.sh shot hello
 #   sim-ui.sh soft_keyboard on; sim-ui.sh tap_id composer-input; sim-ui.sh soft_type "hello"; sim-ui.sh shot keyboard-up
 #
-# It boots SIM_DEVICE (a UDID or name), or else this checkout's own simulator, through sim-boot.sh. Every step exits
-# non-zero when it did not work. Run sim_done when finished.
+# It uses SIM_DEVICE (a UDID or name), or else reserves one from the pool (SIM_KIND: iphone or ipad), and boots it through
+# sim-boot.sh. Every step exits non-zero when it did not work. Run sim_done when finished: others may be waiting.
 if [[ -z "${BASH_VERSION:-}" ]]; then echo "sim-ui.sh is bash: run it as a command instead of sourcing it from another shell." >&2; return 1; fi
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 # A failure stops here: exit when run, return when sourced.
 _sim_setup() {
     need_tool axe || return 1
-    SIM_DEVICE="${SIM_DEVICE:-$(task_device)}" && [[ -n "$SIM_DEVICE" ]] || return 1
-    # Finishing must not boot a simulator that is already shut down.
-    [[ "${1:-}" == sim_done ]] || SIM_DEVICE="$(/bin/bash "$SIM_SCRIPTS/sim-boot.sh" "$SIM_DEVICE")" || return 75
+    SIM_DEVICE="${SIM_DEVICE:-$(/bin/bash "$SIM_SCRIPTS/sim-pool.sh" reserve "${SIM_KIND:-iphone}")}"
+    [[ -n "$SIM_DEVICE" ]] || return 75
+    SIM_DEVICE="$(/bin/bash "$SIM_SCRIPTS/sim-boot.sh" "$SIM_DEVICE")" || return
     SIM_OUT="${SIM_OUT:-$IOS_SIM_HOME/shots/$SIM_DEVICE}"
 }
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then _sim_setup "${1:-}" || exit; else _sim_setup || return; fi
+# Shuts the simulator down and gives it back. Without SIM_DEVICE, everything this agent reserved.
+sim_done() {
+    if [[ -z "${SIM_DEVICE:-}" ]]; then /bin/bash "$SIM_SCRIPTS/sim-pool.sh" free
+    elif in_pool "$SIM_DEVICE"; then /bin/bash "$SIM_SCRIPTS/sim-pool.sh" free "$SIM_DEVICE"
+    else xcrun simctl shutdown "$SIM_DEVICE" 2> /dev/null || true; fi
+}
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then _sim_setup || return
+elif [[ "${1:-}" == sim_done ]]; then sim_done; exit
+else _sim_setup || exit; fi
 # Every helper names the simulator through sim_udid, which also marks it used for the idle rule.
 sim_udid() { touch_simulator "$SIM_DEVICE"; echo "$SIM_DEVICE"; }
+# Installs a built .app over any copy already there, keeping its data.
+install_app() { xcrun simctl install "$(sim_udid)" "$1"; }
+# Removes SIM_BUNDLE and its data, so that the next install starts clean. A pool simulator keeps what the last agent left.
+uninstall_app() { _need_bundle && xcrun simctl uninstall "$(sim_udid)" "$SIM_BUNDLE"; }
+_need_bundle() { [[ -n "${SIM_BUNDLE:-}" ]] || { echo "Set SIM_BUNDLE to the app's bundle id." >&2; return 2; }; }
 # Restarts SIM_BUNDLE; arguments go to the app. Then wait for an element with tap_id rather than sleeping.
 launch_app() {
-    [[ -n "${SIM_BUNDLE:-}" ]] || { echo "Set SIM_BUNDLE to the app's bundle id." >&2; return 2; }
+    _need_bundle || return
     xcrun simctl terminate "$(sim_udid)" "$SIM_BUNDLE" 2> /dev/null
     xcrun simctl launch "$SIM_DEVICE" "$SIM_BUNDLE" "$@" > /dev/null
 }
@@ -86,7 +99,12 @@ def walk(node):
             # The keyboard sits lowest on screen, so a key wins over a button with the same one-letter label.
             if label not in keys or center[1] > keys[label][1]: keys[label] = center
         walk(node.get("children") or [])
-walk(json.load(sys.stdin))
+tree = json.load(sys.stdin)
+walk(tree)
+# A hidden keyboard stays in the tree, below the screen.
+frames = [node.get("frame") or {} for node in (tree if isinstance(tree, list) else [tree])]
+height = max((f.get("y", 0) + f.get("height", 0) for f in frames), default=0)
+keys = {label: center for label, center in keys.items() if center[1] < height}
 text = os.environ["TYPED"]
 missing = sorted({c for c in text if ("space" if c == " " else c.lower()) not in keys})
 if missing: sys.exit("NO KEY for " + "".join(missing) + ": run soft_keyboard on and focus a field first.")
@@ -100,8 +118,6 @@ for typed, c in enumerate(text):
 }
 # Restarts the simulator, which is the only thing that releases a stuck Shift key. The app has to be launched again after it.
 reset_keyboard() { xcrun simctl shutdown "$SIM_DEVICE"; /bin/bash "$SIM_SCRIPTS/sim-boot.sh" "$SIM_DEVICE" > /dev/null; }
-# Shuts the simulator down when the check is finished, so it stops holding a simulator slot and its memory.
-sim_done() { xcrun simctl shutdown "$SIM_DEVICE" 2>/dev/null || true; }
 # Keep swipes in the middle of the screen. A swipe that starts near the bottom edge sends the app to the home screen.
 swipe() { axe swipe --start-x "$1" --start-y "$2" --end-x "$3" --end-y "$4" --duration 0.4 --udid "$(sim_udid)" > /dev/null 2>&1 && sleep 1.5; }
 screen() { axe describe-ui --udid "$(sim_udid)" 2>/dev/null; }
@@ -110,15 +126,23 @@ scroll_to() { axe swipe --start-x 200 --start-y 600 --end-x 200 --end-y 300 --du
 # Switches the simulator to the dark or light theme, so a visual change is checked in both.
 appearance() { axe settings set --appearance "$1" --udid "$(sim_udid)" > /dev/null 2>&1 || { echo "appearance $1 failed" >&2; return 1; }; }
 app_alive() {
-    [[ -n "${SIM_BUNDLE:-}" ]] || { echo "Set SIM_BUNDLE to the app's bundle id." >&2; return 2; }
+    _need_bundle || return
     xcrun simctl spawn "$(sim_udid)" launchctl list 2> /dev/null | grep -F "$SIM_BUNDLE"
 }
+# Opens a link or a deep link.
+open_url() { xcrun simctl openurl "$(sim_udid)" "$1"; }
+# Grants SIM_BUNDLE a permission before the app asks, such as camera, photos or location.
+grant() { _need_bundle && xcrun simctl privacy "$(sim_udid)" grant "$1" "$SIM_BUNDLE"; }
+# Delivers a push notification to SIM_BUNDLE from an APNs payload file.
+push() { _need_bundle && xcrun simctl push "$(sim_udid)" "$SIM_BUNDLE" "$1"; }
+# Prints what an executable, such as MyApp, logged in the last few minutes (default 5).
+app_logs() { xcrun simctl spawn "$(sim_udid)" log show --style compact --last "${2:-5}m" --predicate "process == \"$1\""; }
 # Lists the Mac's crash reports for an executable name, such as MyApp. Compare before and after a run.
 crash_reports() { find "$HOME/Library/Logs/DiagnosticReports" -name "$1*" 2> /dev/null | sort; }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     case "${1:-}" in
-        launch_app | shot | tap_id | tap_label | tap_xy | type_text | soft_keyboard | soft_type | reset_keyboard | sim_done | \
+        install_app | uninstall_app | open_url | grant | push | app_logs | launch_app | shot | tap_id | tap_label | tap_xy | type_text | soft_keyboard | soft_type | reset_keyboard | \
             swipe | screen | scroll_to | appearance | app_alive | crash_reports | sim_udid) "$@" ;;
         *) echo "Unknown step: ${1:-}" >&2; exit 2 ;;
     esac

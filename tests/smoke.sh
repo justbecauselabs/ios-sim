@@ -14,8 +14,8 @@ cd "$work/repo"
 export SIM_OUT="${SIM_OUT:-$work/shots}"
 
 step "tools"; bash -c 'source "$1/common.sh"; for tool in jq axe simslim xcbeautify; do need_tool "$tool" || exit; done' _ "$S"
-step "create and slim"; udid="$("$S/task-simulator.sh" smoke)"
-[[ "$("$S/task-simulator.sh" smoke)" == "$udid" ]]
+step "reserve"; udid="$("$S/sim-pool.sh" reserve)"
+[[ "$("$S/sim-pool.sh" reserve)" == "$udid" ]]
 step "boot"; [[ "$("$S/sim-boot.sh" "$udid")" == "$udid" ]]
 step "slimmed"; bash -c 'source "$1/common.sh"; is_slim "$2"' _ "$S" "$udid"
 step "launch"; "$S/sim-ui.sh" launch_app
@@ -34,10 +34,13 @@ wait
 step "build"; "$S/xcb.sh" -version
 code=0; "$S/xcb.sh" -derivedDataPath /tmp/outside build || code=$?
 [[ $code == 64 ]]
+state() { xcrun simctl list -j devices | jq -r --arg id "$udid" '.devices[][] | select(.udid == $id).state'; }
+step "another agent is refused"
+code=0; IOS_SIM_OWNER=other "$S/sim-boot.sh" "$udid" || code=$?
+[[ $code == 1 ]]
 step "sweep"; IOS_SIM_IDLE_MINUTES=0 "$S/sim-sweep.sh"
-[[ "$(xcrun simctl list -j devices | jq -r --arg id "$udid" '.devices[][] | select(.udid == $id).state')" == Shutdown ]]
-mv "$work/repo" "$work/moved"; cd "$work/moved"
-"$S/sim-sweep.sh"
-! xcrun simctl list devices | grep "$udid"
-udid=""
+[[ "$(state)" == Shutdown ]]
+step "free"; "$S/sim-boot.sh" "$udid"; "$S/sim-ui.sh" sim_done
+[[ "$(state)" == Shutdown ]]
+[[ "$(IOS_SIM_OWNER=other "$S/sim-pool.sh" reserve)" == "$udid" ]]
 echo "smoke: OK"

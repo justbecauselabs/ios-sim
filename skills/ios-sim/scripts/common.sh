@@ -1,8 +1,8 @@
 # Shared by the ios-sim helpers. Source it; do not run it.
-# The state every checkout on this Mac shares lives in IOS_SIM_HOME:
-#   locks/                 the build and simulator-boot slots    simulators.tsv   the simulators task-simulator.sh made
+# The state every agent on this Mac shares lives in IOS_SIM_HOME:
+#   locks/                 the build, boot and pool slots        reservations/    <UDID> files naming who holds each one
+#   shared-simulators      the pool, when a person chose it      pool             the pool sim-pool.sh made otherwise
 #   cache/SourcePackages/  Swift packages shared by checkouts    simulator-use/   <UDID> files touched on each use
-#   shared-simulators      optional: hand out these simulators instead of creating any (see task-simulator.sh)
 # Settings are IOS_SIM_* variables. An optional ~/.config/ios-sim/config holds this Mac's own, one NAME=value per line,
 # taken literally; the environment wins. Every helper on one Mac must use the same IOS_SIM_HOME, or each folder gets
 # its own build slot.
@@ -16,10 +16,8 @@ if [[ -f "$IOS_SIM_CONFIG" ]]; then
     unset _name _value
 fi
 export IOS_SIM_HOME="${IOS_SIM_HOME:-$HOME/.ios-sim}"
-# Each checkout also lists its own simulators, one UDID per line, in this file of its Git directory.
-SIM_RECORD="${IOS_SIM_RECORD:-ios-sim-simulators}"
 SIM_LOCKS="$IOS_SIM_HOME/locks"
-SIM_LEDGER="$IOS_SIM_HOME/simulators.tsv"
+SIM_RESERVED="$IOS_SIM_HOME/reservations"
 SIM_USE="$IOS_SIM_HOME/simulator-use"
 SIM_SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # The most simulators booted at once. Free memory decides below that: a boot also waits until the Mac has room for one
@@ -108,7 +106,7 @@ available_memory_mb() {
         END { if (size == 0) exit 1; print int(pages * size / 1048576) }'
 }
 
-# Marks a simulator as used now, so the idle rule in sim-sweep.sh leaves it booted. Every helper that uses one calls it.
+# Marks a simulator as used now, so it is neither shut down as idle nor given to someone else. Every helper that uses one calls it.
 touch_simulator() {
     [[ "$1" =~ $UDID_PATTERN ]] || return 0
     mkdir -p "$SIM_USE" 2> /dev/null && touch "$SIM_USE/$1" 2> /dev/null
@@ -122,18 +120,58 @@ booted_count() {
     printf '%s\n' "$rows" | awk -F'\t' '$2 == "Booted" || $2 == "Booting" { n++ } END { print n + 0 }'
 }
 
-# The checkout a simulator belongs to, named by the Git directory that recorded it.
-simulator_owner() {
-    local gitdir=""
-    [[ ! -f "$SIM_LEDGER" ]] || gitdir="$(awk -F'\t' -v id="$1" '$1 == id { print $2 }' "$SIM_LEDGER" | tail -1)"
-    if [[ -z "$gitdir" ]]; then echo "no checkout"
-    elif [[ "${gitdir##*/}" == .git ]]; then echo "checkout $(basename "$(dirname "$gitdir")")"
-    else echo "worktree ${gitdir##*/}"; fi
+# Who this agent is: IOS_SIM_OWNER, or the Git directory of the checkout it runs in. One agent per checkout needs
+# nothing more; agents that share a checkout each set IOS_SIM_OWNER.
+sim_owner() {
+    [[ -z "${IOS_SIM_OWNER:-}" ]] || { echo "$IOS_SIM_OWNER"; return 0; }
+    git rev-parse --absolute-git-dir 2> /dev/null && return 0
+    echo "Not in a Git checkout: run this from the one you work in, or set IOS_SIM_OWNER to a name of your own." >&2
+    return 1
+}
+
+# The pool, as "<UDID> <iphone|ipad> <name>" lines.
+pool_rows() {
+    local file="$IOS_SIM_HOME/shared-simulators"
+    [[ -f "$file" ]] || file="$IOS_SIM_HOME/pool"
+    [[ ! -f "$file" ]] || grep -E '^[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12} (iphone|ipad)( |$)' "$file" || true
+}
+in_pool() { pool_rows | cut -d' ' -f1 | grep -qx "$1"; }
+
+# Who holds a simulator, or nothing. A holder whose checkout is gone holds nothing.
+sim_holder() {
+    local owner
+    owner="$(cat "$SIM_RESERVED/$1" 2> /dev/null)" || return 0
+    [[ "$owner" != /* || -d "$owner" ]] || return 0
+    echo "$owner"
+}
+
+describe_holder() {
+    local owner
+    owner="$(sim_holder "$1")"
+    case "$owner" in
+        '') echo "not reserved" ;;
+        */.git) echo "reserved by checkout $(basename "$(dirname "$owner")")" ;;
+        */worktrees/*) echo "reserved by worktree ${owner##*/}" ;;
+        *) echo "reserved by $owner" ;;
+    esac
+}
+
+# The simulators a process outside them is using now: it names the UDID. Processes inside one run from
+# CoreSimulator/Devices/.
+busy_simulators() {
+    ps -axo command= | grep -v 'CoreSimulator/Devices/' | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | sort -u
+}
+
+# Whether nothing has used simulator $1, last booted at $2, for $3 minutes. $4 is busy_simulators' answer.
+sim_idle() {
+    printf '%s\n' "$4" | grep -qx "$1" && return 1
+    (( $(date +%s) - $2 >= $3 * 60 )) || return 1
+    [[ -z "$(find "$SIM_USE/$1" "$SIM_RESERVED/$1" -mmin "-$3" 2> /dev/null)" ]]
 }
 
 describe_booted() {
     simulator_rows | awk -F'\t' '$2 == "Booted" || $2 == "Booting" { print $1 "\t" $3 }' |
-        while IFS="$(printf '\t')" read -r id name; do printf '%s (%s); ' "$name" "$(simulator_owner "$id")"; done
+        while IFS="$(printf '\t')" read -r id name; do printf '%s (%s); ' "$name" "$(describe_holder "$id")"; done
 }
 
 # Waits, holding the boot slot on descriptor 8, until fewer than SIM_CAP simulators are booted and free memory has room
@@ -159,7 +197,7 @@ wait_for_simulator_room() {
             continue
         fi
         if (( $(date +%s) >= deadline )); then
-            echo "Still no room for a simulator after $1s. ${why}Shut down one of your own that is not in use, or try again later." >&2
+            echo "Still no room for a simulator after $1s. ${why}Try again later." >&2
             return 75
         fi
         if (( $(date +%s) >= next_note )); then
@@ -169,15 +207,4 @@ wait_for_simulator_room() {
         fi
         sleep 10
     done
-}
-
-# This checkout's own simulator: the first one it recorded that still exists, or whatever task-simulator.sh gives it.
-task_device() {
-    local gitdir rows id
-    gitdir="$(git rev-parse --absolute-git-dir 2> /dev/null)" || { echo "Not in a Git checkout: name a simulator yourself." >&2; return 1; }
-    rows="$(simulator_rows)" || { echo "Could not read the simulator list." >&2; return 1; }
-    for id in $(grep -E "$UDID_PATTERN" "$gitdir/$SIM_RECORD" 2> /dev/null); do
-        printf '%s\n' "$rows" | cut -f1 | grep -qx "$id" && { echo "$id"; return 0; }
-    done
-    /bin/bash "$SIM_SCRIPTS/task-simulator.sh" "$(basename "$(git rev-parse --show-toplevel)")"
 }

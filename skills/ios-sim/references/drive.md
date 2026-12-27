@@ -2,10 +2,12 @@
 
 ## Steps
 
-`sim-ui.sh <step>` boots this checkout's simulator, or `SIM_DEVICE` when set, and runs one step. To run many, source it in bash and call the steps as functions. It does not work sourced from zsh.
+`sim-ui.sh <step>` runs one step on the simulator you hold, reserving and booting one first if needed. `SIM_KIND=ipad` asks for an iPad, and `SIM_DEVICE` names a simulator yourself. To run many, source it in bash and call the steps as functions. It does not work sourced from zsh.
 
 | Step | What it does |
 | --- | --- |
+| `install_app <path.app>` | Installs a build, keeping the data of a copy already there |
+| `uninstall_app` | Removes `SIM_BUNDLE` and its data |
 | `launch_app [args]` | Restarts `SIM_BUNDLE`. Follow it with a `tap_id`, which waits for its element |
 | `tap_id <id>`, `tap_label <label>` | Waits up to 8 seconds for the element, then taps it |
 | `tap_xy <x> <y>`, `swipe <x1> <y1> <x2> <y2>` | Acts on coordinates. Start swipes mid-screen: one from the bottom edge goes to the home screen |
@@ -16,8 +18,12 @@
 | `screen` | Prints the accessibility tree as JSON |
 | `shot <name>` | Saves a screenshot in `SIM_OUT` (default `$IOS_SIM_HOME/shots/<UDID>`) and prints its path |
 | `appearance dark`, `appearance light` | Switches the theme |
+| `open_url <url>` | Opens a link or deep link |
+| `grant <service>` | Grants `SIM_BUNDLE` a permission, such as `camera`, `photos` or `location` |
+| `push <payload.json>` | Delivers a push notification to `SIM_BUNDLE` |
+| `app_logs <executable> [minutes]` | Prints what the app logged, by default in the last 5 minutes |
 | `app_alive`, `crash_reports <executable>` | Shows whether the app runs, and lists the Mac's crash reports for it |
-| `sim_done` | Shuts the simulator down |
+| `sim_done` | Shuts the simulator down and frees it |
 
 ## On-screen keyboard
 

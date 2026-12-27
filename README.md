@@ -3,8 +3,8 @@
 Shared iOS tooling for people and agents working on one Mac.
 
 - [ios-sim](skills/ios-sim/SKILL.md) builds Apple apps and runs iOS simulators
-  without agents starving each other: one build slot, a simulator cap with a
-  memory check, a simulator per checkout, UI driving, and cleanup.
+  without agents interfering with each other or exhausting the Mac: a pool of slim
+  simulators to reserve and free, limits on builds and boots, and UI helpers.
 
 ## Install
 

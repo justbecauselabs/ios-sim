@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import time
@@ -12,7 +13,8 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "skills/ios-sim/scripts"
 
 
 def udid(letter: str) -> str:
-    return f"{letter * 8}-AAAA-4AAA-AAAA-AAAAAAAAAAAA"
+    # Unique to this process: the scripts look for the UDID in every running command, a parallel test run's included.
+    return f"{letter * 8}-AAAA-4AAA-AAAA-{os.getpid():012X}"
 
 
 # Keeps the simulators in devices.json and logs every call that changes one.
@@ -27,7 +29,7 @@ if command == "list":
     print(json.dumps({"devices": {"iOS": devices}})); sys.exit()
 open(root + "/calls", "a").write(" ".join([command, *args]) + "\\n")
 if command == "create":
-    devices.append({"udid": "FFFFFFFF-AAAA-4AAA-AAAA-AAAAAAAAAAAA", "name": args[0], "state": "Shutdown"})
+    devices.append({"udid": "%08X-AAAA-4AAA-AAAA-AAAAAAAAAAAA" % len(devices), "name": args[0], "state": "Shutdown"})
     print(devices[-1]["udid"])
 for device in devices:
     if args and device["udid"] == args[0]:
@@ -71,7 +73,6 @@ class IosSimTests(unittest.TestCase):
         self.env = {
             "HOME": str(self.root), "PATH": f"{stubs}:/usr/bin:/bin:/usr/sbin:/sbin", "STUB_ROOT": str(self.root),
             "IOS_SIM_HOME": str(self.home), "IOS_SIM_WAIT": "0", "IOS_SIM_AVAILABLE_MB": "50000", "IOS_SIM_SLIM": "0",
-            "IOS_SIM_TMP": str(self.root / "tmp"),
         }
         self.devices()
 
@@ -91,10 +92,22 @@ class IosSimTests(unittest.TestCase):
         path = self.root / "calls"
         return path.read_text().splitlines() if path.exists() else []
 
-    def ledger(self, letter: str, gitdir: Path):
+    def pool(self, *letters: str, kind: str = "iphone"):
         self.home.mkdir(exist_ok=True)
-        with (self.home / "simulators.tsv").open("a") as file:
-            file.write(f"{udid(letter)}\t{gitdir}\tx\n")
+        with (self.home / "shared-simulators").open("a") as file:
+            file.writelines(f"{udid(letter)} {kind} {letter}\n" for letter in letters)
+
+    def reserve(self, owner: str = "me", *args: str, **env: str):
+        return self.run_script("sim-pool.sh", "reserve", *args, IOS_SIM_OWNER=owner, **env)
+
+    def holder(self, letter: str) -> str | None:
+        path = self.home / "reservations" / udid(letter)
+        return path.read_text().strip() if path.exists() else None
+
+    def unused_for(self, letter: str, minutes: int):
+        then = time.time() - minutes * 60
+        for folder in ("reservations", "simulator-use"):
+            os.utime(self.home / folder / udid(letter), (then, then))
 
     # Room
 
@@ -108,7 +121,7 @@ class IosSimTests(unittest.TestCase):
         self.devices(("A", "One", "Booted"), ("B", "Two", "Booted"), ("C", "Three", "Shutdown"))
         full = self.run_script("sim-boot.sh", "Three")
         self.assertEqual(full.returncode, 75)
-        self.assertIn("2 of 2 simulators are booted: One (no checkout); Two", full.stderr)
+        self.assertIn("2 of 2 simulators are booted: One (not reserved); Two", full.stderr)
         short = self.run_script("sim-boot.sh", "Three", IOS_SIM_CAP="9", IOS_SIM_AVAILABLE_MB="5631")
         self.assertEqual(short.returncode, 75)
         self.assertIn("Only 5631 MB of memory is free", short.stderr)
@@ -117,8 +130,11 @@ class IosSimTests(unittest.TestCase):
         self.assertEqual(self.calls(), [])
 
     def test_a_full_mac_sweeps_an_idle_simulator_to_make_room(self):
-        self.devices(("A", "One", "Booted"), ("B", "Two", "Booted"), ("C", "Three", "Shutdown"))
-        self.ledger("A", self.repo / ".git")
+        self.devices(("A", "A", "Shutdown"), ("B", "Two", "Booted"), ("C", "Three", "Shutdown"))
+        self.pool("A")
+        self.reserve()
+        self.devices(("A", "A", "Booted"), ("B", "Two", "Booted"), ("C", "Three", "Shutdown"))
+        self.unused_for("A", 11)
         self.assertEqual(self.run_script("sim-boot.sh", "Three").returncode, 0)
         self.assertEqual(self.calls()[:2], [f"shutdown {udid('A')}", f"boot {udid('C')}"])
 
@@ -134,94 +150,152 @@ class IosSimTests(unittest.TestCase):
         self.assertIn("simulator-boot slot stayed busy", result.stderr)
         self.assertEqual(self.calls(), [])
 
-    def test_only_a_simulator_a_checkout_made_is_slimmed(self):
-        self.devices(("A", "Mine", "Shutdown"), ("B", "Theirs", "Shutdown"))
-        self.ledger("A", self.repo / ".git")
-        for name in ["Mine", "Theirs"]:
-            self.assertEqual(self.run_script("sim-boot.sh", name, IOS_SIM_SLIM="1").returncode, 0)
+    def test_only_pool_simulators_are_slimmed(self):
+        self.devices(("A", "A", "Shutdown"), ("B", "Theirs", "Shutdown"))
+        self.pool("A")
+        self.reserve()
+        for name in ["A", "Theirs"]:
+            self.assertEqual(self.run_script("sim-boot.sh", name, IOS_SIM_SLIM="1", IOS_SIM_OWNER="me").returncode, 0)
         self.assertEqual((self.root / "slimmed").read_text(), f"on {udid('A')}\n")
 
-    # A checkout's simulator
+    # Pool
 
-    def test_a_checkout_records_and_reuses_its_simulator(self):
-        first = self.run_script("task-simulator.sh", "mine")
-        self.assertEqual(first.returncode, 0, first.stderr)
-        self.assertEqual(self.run_script("task-simulator.sh", "mine").stdout, first.stdout)
-        self.assertEqual(self.calls(), ["create mine iPhone 17"])
-        self.assertEqual((self.repo / ".git/ios-sim-simulators").read_text(), first.stdout)
-        self.assertIn(f"{first.stdout.strip()}\t{self.repo}/.git\t", (self.home / "simulators.tsv").read_text())
+    def test_a_simulator_has_one_holder_until_it_is_freed(self):
+        self.devices(("A", "A", "Shutdown"), ("B", "B", "Shutdown"), ("F", "F", "Shutdown"))
+        self.pool("A", "B")
+        self.pool("F", kind="ipad")
+        self.assertEqual(self.reserve("one").stdout.strip(), udid("A"))
+        self.assertEqual(self.reserve("one").stdout.strip(), udid("A"))
+        self.assertEqual(self.reserve("two").stdout.strip(), udid("B"))
+        self.assertEqual(self.reserve("one", "ipad").stdout.strip(), udid("F"))
+        full = self.reserve("three")
+        self.assertEqual((full.returncode, full.stdout), (75, ""))
+        self.assertIn("reserved by one", full.stderr)
+        denied = self.run_script("sim-pool.sh", "free", udid("A"), IOS_SIM_OWNER="two")
+        self.assertEqual((denied.returncode, self.holder("A")), (1, "one"))
+        self.assertEqual(self.run_script("sim-pool.sh", "free", IOS_SIM_OWNER="one").returncode, 0)
+        self.assertEqual((self.holder("A"), self.holder("F"), self.holder("B")), (None, None, "two"))
+        self.assertEqual(self.reserve("three").stdout.strip(), udid("A"))
+        self.assertFalse([call for call in self.calls() if call.startswith(("create", "delete", "erase"))])
 
-    def test_outside_a_checkout_nothing_is_created(self):
-        self.assertEqual(self.run_script("task-simulator.sh", "mine", cwd=self.root).returncode, 1)
+    def test_agents_racing_never_share_a_simulator(self):
+        letters = "ABCDEF"
+        self.devices(*((letter, letter, "Shutdown") for letter in letters))
+        self.pool(*letters)
+        racers = [subprocess.Popen(["/bin/bash", str(SCRIPTS / "sim-pool.sh"), "reserve"], stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, text=True, env={**self.env, "IOS_SIM_OWNER": str(n)})
+                  for n in range(len(letters))]
+        self.assertEqual({racer.communicate()[0].strip() for racer in racers}, {udid(letter) for letter in letters})
+
+    def test_only_the_holder_can_boot_or_drive_a_pool_simulator(self):
+        self.devices(("A", "A", "Shutdown"))
+        self.pool("A")
+        self.reserve("one")
+        for script, *args in [("sim-boot.sh", udid("A")), ("sim-boot.sh", "A"), ("sim-ui.sh", "shot", "x")]:
+            result = self.run_script(script, *args, IOS_SIM_OWNER="two", SIM_DEVICE=udid("A"))
+            self.assertEqual(result.returncode, 1, script)
+            self.assertIn("reserved by one, not by you", result.stderr)
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(self.run_script("sim-boot.sh", "A", IOS_SIM_OWNER="one").returncode, 0)
+
+    def test_an_abandoned_simulator_is_taken_over_only_after_its_lease(self):
+        self.devices(("A", "A", "Shutdown"))
+        self.pool("A")
+        self.reserve("one")
+        self.devices(("A", "A", "Booted"))
+        self.unused_for("A", 29)
+        self.assertEqual(self.reserve("two").returncode, 75)
+        self.unused_for("A", 31)
+        user = subprocess.Popen(["bash", "-c", "read -r", udid("A")], stdin=subprocess.PIPE)
+        self.assertEqual(self.reserve("two").returncode, 75)  # A process still names it.
+        user.communicate()
+        taken = self.reserve("two")
+        self.assertEqual(taken.stdout.strip(), udid("A"), taken.stderr)
+        self.assertIn("reserved by one and unused", taken.stderr)
+        self.assertEqual((self.calls(), self.holder("A")), ([f"shutdown {udid('A')}"], "two"))
+
+    def test_a_checkout_that_is_gone_holds_nothing(self):
+        self.devices(("A", "A", "Shutdown"))
+        self.pool("A")
+        self.assertEqual(self.run_script("sim-pool.sh", "reserve").stdout.strip(), udid("A"))
+        self.assertEqual(self.holder("A"), f"{self.repo}/.git")
+        self.devices(("A", "A", "Booted"))
+        shutil.rmtree(self.repo / ".git")
+        self.assertEqual(self.reserve("two").stdout.strip(), udid("A"))
+        self.assertEqual(self.calls(), [f"shutdown {udid('A')}"])
+
+    def test_a_simulator_booted_outside_the_pool_is_never_handed_out(self):
+        self.devices(("A", "A", "Booted"), booted_minutes_ago=600)
+        self.pool("A")
+        result = self.reserve()
+        self.assertEqual(result.returncode, 75)
+        self.assertIn("not reserved", result.stderr)
         self.assertEqual(self.calls(), [])
 
-    def test_shared_simulators_are_handed_out_and_never_created_or_recorded(self):
-        self.home.mkdir()
-        (self.home / "shared-simulators").write_text(
-            f"{udid('A')} iphone One\n{udid('B')} iphone Two\n{udid('C')} ipad Pad")
-        self.devices(("A", "One", "Booted"), ("B", "Two", "Shutdown"), ("C", "Pad", "Booted"))
-        self.assertEqual(self.run_script("task-simulator.sh", "t").stdout.strip(), udid("B"))
-        self.devices(("A", "One", "Shutdown"), ("B", "Two", "Booted"), ("C", "Pad", "Booted"))
-        self.assertEqual(self.run_script("task-simulator.sh", "t").stdout.strip(), udid("B"))
-        self.assertEqual(self.run_script("task-simulator.sh", "t", "iPad Pro").stdout.strip(), udid("C"))
-        self.devices(("D", "Other", "Shutdown"))
-        self.assertEqual(self.run_script("task-simulator.sh", "t").returncode, 1)
+    def test_a_chosen_pool_never_grows(self):
+        self.pool("A")
+        self.assertEqual(self.reserve("one", "ipad").returncode, 1)
+        self.assertEqual(self.reserve("one").returncode, 75)  # Listed, but the simulator no longer exists.
         self.assertEqual(self.calls(), [])
-        self.assertFalse((self.home / "simulators.tsv").exists())
+
+    def test_without_a_chosen_pool_simulators_are_created_up_to_its_size(self):
+        got = [self.reserve(owner).stdout.strip() for owner in ("one", "two")]
+        self.assertEqual(len(set(got)), 2)
+        self.assertEqual(self.reserve("three").returncode, 75)
+        self.assertEqual(self.calls(), ["create Pool iphone 1 iPhone 17", "create Pool iphone 2 iPhone 17"])
+        self.run_script("sim-pool.sh", "free", IOS_SIM_OWNER="one")
+        self.assertEqual(self.reserve("three").stdout.strip(), got[0])
+
+    def test_outside_a_checkout_an_owner_is_needed(self):
+        self.assertEqual(self.run_script("sim-pool.sh", "reserve", cwd=self.root).returncode, 1)
+        self.assertEqual(self.calls(), [])
 
     def test_the_config_file_sets_what_the_environment_does_not(self):
         config = self.root / ".config/ios-sim/config"
         config.parent.mkdir(parents=True)
-        config.write_text("# this Mac\nIOS_SIM_RECORD=other-simulators\nIOS_SIM_HOME=/nowhere\nPATH=/nowhere\n")
-        self.assertEqual(self.run_script("task-simulator.sh", "mine").returncode, 0)
-        self.assertTrue((self.repo / ".git/other-simulators").exists())
-        self.assertTrue((self.home / "simulators.tsv").exists())
+        config.write_text("# this Mac\nIOS_SIM_IPHONE=iPhone 99\nIOS_SIM_HOME=/nowhere\nPATH=/nowhere\n")
+        self.assertEqual(self.reserve().returncode, 0)
+        self.assertEqual(self.calls(), ["create Pool iphone 1 iPhone 99"])
+        self.assertTrue((self.home / "pool").exists())
 
     # Sweep
 
-    def test_sweep_stops_only_idle_recorded_simulators(self):
+    def test_sweep_stops_only_idle_reserved_simulators_and_keeps_the_reservation(self):
+        self.devices(*((letter, letter, "Shutdown") for letter in "ABCD"))
+        self.pool(*"ABCD")
+        for owner in ("one", "two", "three"):
+            self.reserve(owner)
         self.devices(*((letter, letter, "Booted") for letter in "ABCD"))
-        for letter in "ABC":
-            self.ledger(letter, self.repo / ".git")
-        (self.home / "simulator-use").mkdir()
-        (self.home / "simulator-use" / udid("B")).touch()  # A helper just used B; a process names C; D is not ours.
+        self.unused_for("A", 11)
+        self.unused_for("C", 11)  # B was just used; a process names C; D is not reserved.
         user = subprocess.Popen(["bash", "-c", "read -r", udid("C")], stdin=subprocess.PIPE)
         self.addCleanup(user.communicate)
         result = self.run_script("sim-sweep.sh")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.calls(), [f"shutdown {udid('A')}"])
+        self.assertEqual((self.calls(), self.holder("A")), ([f"shutdown {udid('A')}"], "one"))
 
     def test_sweep_leaves_a_simulator_that_just_booted(self):
-        self.devices(("A", "One", "Booted"), booted_minutes_ago=2)
-        self.ledger("A", self.repo / ".git")
+        self.devices(("A", "A", "Shutdown"))
+        self.pool("A")
+        self.reserve()
+        self.unused_for("A", 11)
+        self.devices(("A", "A", "Booted"), booted_minutes_ago=2)
         self.run_script("sim-sweep.sh")
         self.assertEqual(self.calls(), [])
-
-    def test_sweep_deletes_a_simulator_only_when_its_checkout_is_gone(self):
-        self.devices(("A", "One", "Shutdown"), ("B", "Two", "Shutdown"), ("C", "Three", "Shutdown"))
-        self.ledger("A", self.repo / ".git/worktrees/gone")
-        self.ledger("B", self.repo / ".git")
-        self.ledger("C", self.root / "unmounted/repo/.git/worktrees/x")
-        leftover = self.root / "tmp" / f"com.apple.CoreSimulator.SimDevice.{udid('A')}"
-        leftover.mkdir(parents=True)
-        (self.repo / ".git/worktrees").mkdir()
-        self.run_script("sim-sweep.sh")
-        self.assertEqual(self.calls(), [f"shutdown {udid('A')}", f"delete {udid('A')}"])
-        self.assertFalse(leftover.exists())
-        self.assertEqual([row.split("\t")[0] for row in (self.home / "simulators.tsv").read_text().splitlines()],
-                         [udid("B"), udid("C")])
 
     # Tools
 
     def test_a_missing_tool_stops_with_its_install_command(self):
-        self.devices(("A", "One", "Booted"))
+        self.devices(("A", "One", "Booted"), ("B", "B", "Shutdown"))
+        self.pool("B")
+        self.reserve()
         for tool, command, args in [
             ("axe", "brew install cameroncooke/axe/axe", ["sim-ui.sh", "tap_id", "send"]),
-            ("simslim", "brew install mobai-app/tap/simslim", ["task-simulator.sh", "mine"]),
+            ("simslim", "brew install mobai-app/tap/simslim", ["sim-boot.sh", "B"]),
             ("xcbeautify", "brew install xcbeautify", ["xcb.sh", "build"]),
         ]:
             (self.root / "stubs" / tool).unlink()
-            result = self.run_script(*args, SIM_DEVICE="One", IOS_SIM_SLIM="1")
+            result = self.run_script(*args, SIM_DEVICE="One", IOS_SIM_SLIM="1", IOS_SIM_OWNER="me")
             self.assertEqual(result.returncode, 1, tool)
             self.assertIn(f"{tool} is not installed. Install it with: {command}\n", result.stderr)
         self.assertEqual(self.calls(), [])
@@ -277,6 +351,22 @@ class IosSimTests(unittest.TestCase):
         self.assertEqual(self.run_script("sim-ui.sh", "soft_type", "hi", SIM_DEVICE="One").returncode, 0)
         self.assertNotIn("Continue", (self.root / "axe").read_text())
         self.assertEqual(self.run_script("sim-ui.sh", "type_text", "hi", SIM_DEVICE="One").returncode, 1)
+
+    def test_a_first_step_reserves_and_boots_and_sim_done_frees(self):
+        self.devices(("A", "A", "Shutdown"))
+        self.pool("A")
+        self.assertEqual(self.run_script("sim-ui.sh", "tap_id", "send").returncode, 0)
+        self.assertEqual((self.calls()[0], self.holder("A")), (f"boot {udid('A')}", f"{self.repo}/.git"))
+        self.assertEqual(self.run_script("sim-ui.sh", "sim_done").returncode, 0)
+        self.assertEqual((self.calls()[-1], self.holder("A")), (f"shutdown {udid('A')}", None))
+
+    def test_a_hidden_keyboard_is_not_typed_on(self):
+        self.devices(("A", "One", "Booted"))
+        key = {"AXLabel": "h", "frame": {"x": 0, "y": 900, "width": 9, "height": 9}}
+        (self.root / "screen").write_text(json.dumps([{"frame": {"height": 874}, "children": [key]}]))
+        result = self.run_script("sim-ui.sh", "soft_type", "h", SIM_DEVICE="One")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("run soft_keyboard on", result.stderr)
 
     def test_finishing_does_not_boot(self):
         self.devices(("A", "One", "Shutdown"))
