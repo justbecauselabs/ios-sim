@@ -172,3 +172,7 @@ nothing blocks them.
 
 Tapping and typing use [AXe](https://github.com/cameroncooke/AXe), and build output
 goes through [xcbeautify](https://github.com/cpisciotta/xcbeautify).
+
+## License
+
+[MIT](LICENSE)
