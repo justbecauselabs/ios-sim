@@ -369,6 +369,9 @@ class IosSimTests(unittest.TestCase):
         self.assertEqual(self.cleaned("--unused-days", "90")[1], list("EDCB"))
         self.assertEqual(self.cleaned("--unavailable")[1], ["E"])
         self.assertEqual(self.cleaned("--unavailable", "--unused-days", "300")[1], [])
+        (self.root / "data/0").rmdir()  # Its age is unknown, so no filter by age matches it.
+        self.assertEqual(self.cleaned("--unused-days", "90")[1], list("EDCB"))
+        (self.root / "data/0").mkdir()
         old = time.time() - 500 * 86400
         os.utime(self.root / "data/0", (old, old))
         self.assertEqual(self.cleaned("--unused-days", "90")[1], list("0EDCB"))
