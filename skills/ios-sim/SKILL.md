@@ -9,7 +9,7 @@ Many agents share one Mac. These helpers keep them from driving the same simulat
 
 - **A small shared pool.** Nobody owns a simulator. You reserve one, it is yours alone until you free it, and the next agent gets it.
 - **Limits.** One `xcodebuild` at a time, and at most two booted simulators, fewer when memory is short, across every repository.
-- **Slimming.** Pool simulators run without background services such as Siri and iCloud: about 1 GB each instead of 3 or 4.
+- **Slimming.** Pool simulators run without background services such as Siri and Spotlight: about 1.3 GB each instead of 3.9.
 
 They only work if everyone uses them, so never go around them.
 
@@ -51,11 +51,11 @@ The pool holds at most 4 simulators for everyone. What is in it is up to you:
 ```sh
 $S/sim-pool.sh list                                 # what is there, who holds it, what it keeps on
 $S/sim-pool.sh reserve <UDID>                       # one in particular
-$S/sim-pool.sh add --device "iPhone 17 Pro" --keep icloud,web   # create one and reserve it
+$S/sim-pool.sh add --device "iPhone 17 Pro" --keep health,pim   # create one and reserve it
 $S/sim-pool.sh delete <UDID>
 ```
 
-- **Reserve first.** Add one only when nothing in the pool will do: another device type or iOS version, or a service that slimming turns off. `icloud` covers iCloud and keychain sync, and `web` covers universal links. [Slimming](references/setup.md#slimming) lists the rest.
+- **Reserve first.** Add one only when nothing in the pool will do: another device type or iOS version, or a service that slimming turns off. iCloud, keychain sync and universal links stay on. [Slimming](references/setup.md#slimming) lists what does not work.
 - **Adding does not make room.** The cap and the memory check still decide how many boot, so do not add one because the Mac is full.
 - **Delete** a free one when the pool is full and you need another kind, or when it is broken. Pick the one others are least likely to need. You can't delete one another agent holds, or one a person put in the pool.
 - **A person may have to approve a new simulator** before you can use it. If a prompt could be waiting for them, say so instead of retrying, and use an existing one meanwhile if you can.
