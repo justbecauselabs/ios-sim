@@ -11,7 +11,7 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/common.sh"
 [[ $# -eq 1 ]] || { echo "usage: ${0##*/} <UDID or name>" >&2; exit 2; }
-wait_for=${IOS_SIM_WAIT:-1200}
+wait_for=$IOS_SIM_WAIT
 
 state_of() { simulator_rows | awk -F'\t' -v id="$1" '$1 == id { print $2 }'; }
 
@@ -43,7 +43,7 @@ if [[ "$state" != Booted ]]; then
     if [[ "$(state_of "$udid")" != Booted ]]; then
         wait_for_simulator_room "$wait_for" || exit 75
         # Slimming keeps services off until `simslim off`, so a simulator outside the pool is left as it is.
-        if [[ "${IOS_SIM_SLIM:-1}" != 0 && $pooled == 1 ]] && ! is_slim "$udid"; then
+        if [[ "$IOS_SIM_SLIM" != 0 && $pooled == 1 ]] && ! is_slim "$udid"; then
             need_tool simslim || exit 1
             echo "Slimming $1 ($udid) as it boots." >&2
             slim_simulator "$udid" 8>&- || { echo "Could not slim it; booting it stock." >&2; xcrun simctl boot "$udid" 8>&- || true; }

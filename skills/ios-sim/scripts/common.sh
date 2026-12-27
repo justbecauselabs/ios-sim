@@ -5,27 +5,42 @@
 #   profiles/              <UDID>.json slimming profiles of simulators added with services kept on
 #   cache/SourcePackages/  Swift packages shared by checkouts    simulator-use/   <UDID> files touched on each use
 # Settings are IOS_SIM_* variables. An optional ~/.config/ios-sim/config holds this Mac's own, one NAME=value per line,
-# taken literally; the environment wins. Every helper on one Mac must use the same IOS_SIM_HOME, or each folder gets
+# taken literally but for a leading ~/; the environment wins. Every helper on one Mac must use the same IOS_SIM_HOME, or each folder gets
 # its own build slot.
 # Written for macOS's /bin/bash 3.2: no {fd} redirections, mapfile or associative arrays.
 IOS_SIM_CONFIG="${IOS_SIM_CONFIG:-$HOME/.config/ios-sim/config}"
 if [[ -f "$IOS_SIM_CONFIG" ]]; then
     while IFS='=' read -r _name _value || [[ -n "$_name" ]]; do
         [[ "$_name" =~ ^IOS_SIM_[A-Z_]+$ ]] || continue
-        [[ -n "${!_name:-}" ]] || export "$_name=$_value"
+        [[ -n "${!_name:-}" ]] || export "$_name=${_value/#\~\//$HOME/}"
     done < "$IOS_SIM_CONFIG"
     unset _name _value
 fi
 export IOS_SIM_HOME="${IOS_SIM_HOME:-$HOME/.ios-sim}"
+SIM_SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# Every other setting's default. references/setup.md describes them.
+: "${IOS_SIM_POOL_SIZE:=4}"           # most simulators in the pool
+: "${IOS_SIM_CAP:=2}"                 # most simulators booted at once
+: "${IOS_SIM_NEED_MB:=1536}"          # free memory one more simulator needs
+: "${IOS_SIM_RESERVE_MB:=4096}"       # free memory to keep on top, for builds and everything else
+: "${IOS_SIM_WAIT:=1200}"             # seconds to wait for a simulator, or for room to boot one
+: "${IOS_SIM_BUILD_WAIT:=3600}"       # seconds to wait for the build slot
+: "${IOS_SIM_IDLE_MINUTES:=10}"       # unused for this long, a simulator may be shut down
+: "${IOS_SIM_LEASE_MINUTES:=30}"      # unused for this long, it may go to another agent
+: "${IOS_SIM_IPHONE:=iPhone 17}"      # device types to create
+: "${IOS_SIM_IPAD:=iPad Pro 13-inch (M5)}"
+: "${IOS_SIM_SLIM:=1}"                # 0 keeps every simulator stock
+: "${IOS_SIM_PROFILE:=$SIM_SCRIPTS/simslim-profile.json}"
+# Refuses a bad value: bash would read a word as 0, which could mean no limit or no room, ever.
+for _name in POOL_SIZE CAP NEED_MB RESERVE_MB WAIT BUILD_WAIT IDLE_MINUTES LEASE_MINUTES; do
+    _name="IOS_SIM_$_name"
+    [[ "${!_name}" =~ ^(0|[1-9][0-9]*)$ ]] || { echo "$_name must be a whole number, not '${!_name}'." >&2; return 64; }
+done
+unset _name
+[[ -f "$IOS_SIM_PROFILE" ]] || { echo "IOS_SIM_PROFILE is not a file: $IOS_SIM_PROFILE" >&2; return 64; }
 SIM_LOCKS="$IOS_SIM_HOME/locks"
 SIM_RESERVED="$IOS_SIM_HOME/reservations"
 SIM_USE="$IOS_SIM_HOME/simulator-use"
-SIM_SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-# The most simulators booted at once. Free memory decides below that: a boot also waits until the Mac has room for one
-# more simulator (SIM_NEED_MB) on top of a reserve kept for builds and everything else (SIM_RESERVE_MB).
-SIM_CAP="${IOS_SIM_CAP:-2}"
-SIM_NEED_MB="${IOS_SIM_NEED_MB:-1536}"
-SIM_RESERVE_MB="${IOS_SIM_RESERVE_MB:-4096}"
 UDID_PATTERN='^[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}$'
 
 # The selected Xcode, or /Applications/Xcode.app when xcode-select points at the Command Line Tools.
@@ -94,7 +109,7 @@ is_slim() {
 # Slims a simulator with its own profile, or the one beside these scripts.
 slim_simulator() {
     local profile="$IOS_SIM_HOME/profiles/$1.json"
-    [[ -f "$profile" ]] || profile="${IOS_SIM_PROFILE:-$SIM_SCRIPTS/simslim-profile.json}"
+    [[ -f "$profile" ]] || profile="$IOS_SIM_PROFILE"
     simslim on "$1" --profile "$profile" >&2
 }
 
@@ -176,20 +191,20 @@ describe_booted() {
         while IFS="$(printf '\t')" read -r id name; do printf '%s (%s); ' "$name" "$(describe_holder "$id")"; done
 }
 
-# Waits, holding the boot slot on descriptor 8, until fewer than SIM_CAP simulators are booted and free memory has room
+# Waits, holding the boot slot on descriptor 8, until fewer than IOS_SIM_CAP simulators are booted and free memory has room
 # for one more, for at most $1 seconds. Each minute it is full it sweeps idle simulators first.
 wait_for_simulator_room() {
     local deadline=$(( $(date +%s) + $1 )) count free why booted next_note=0 swept=0
     while :; do
         count="$(booted_count)" || { echo "Could not read the simulator list, so the number booted is unknown. Not booting." >&2; return 75; }
         free="$(available_memory_mb)" || free=""
-        if (( count >= SIM_CAP )); then
-            why="$count of $SIM_CAP simulators are booted: $(describe_booted)"
+        if (( count >= IOS_SIM_CAP )); then
+            why="$count of $IOS_SIM_CAP simulators are booted: $(describe_booted)"
         elif [[ -z "$free" ]]; then
             why="Could not read free memory (vm_stat). "
-        elif (( free < SIM_NEED_MB + SIM_RESERVE_MB )); then
+        elif (( free < IOS_SIM_NEED_MB + IOS_SIM_RESERVE_MB )); then
             booted="$(describe_booted)"
-            why="Only ${free} MB of memory is free, and a simulator needs ${SIM_NEED_MB} MB on top of a ${SIM_RESERVE_MB} MB reserve. Booted: ${booted:-none; }"
+            why="Only ${free} MB of memory is free, and a simulator needs ${IOS_SIM_NEED_MB} MB on top of a ${IOS_SIM_RESERVE_MB} MB reserve. Booted: ${booted:-none; }"
         else
             return 0
         fi

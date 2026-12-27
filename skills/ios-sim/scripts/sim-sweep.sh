@@ -10,9 +10,9 @@
 #
 # sim-boot.sh runs it when there is no room. Run it on a schedule to free memory sooner.
 set -uo pipefail
-source "$(cd "$(dirname "$0")" && pwd)/common.sh"
+source "$(cd "$(dirname "$0")" && pwd)/common.sh" || exit
 [[ $# -eq 0 ]] || { echo "usage: ${0##*/}" >&2; exit 2; }
-idle_minutes="${IOS_SIM_IDLE_MINUTES:-10}"
+idle_minutes="$IOS_SIM_IDLE_MINUTES"
 
 ps -axo pid=,ppid=,command= | while read -r pid ppid command; do
     [[ $ppid == 1 && "$command" == '/usr/bin/log stream --predicate process contains "Xcode" '* ]] || continue

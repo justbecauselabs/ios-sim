@@ -16,7 +16,7 @@
 # The full log goes to XCB_LOG (default <-derivedDataPath>/xcb.log, else a temporary file) and only warnings and
 # errors are printed, through xcbeautify -q. The exit status is xcodebuild's.
 set -uo pipefail
-source "$(cd "$(dirname "$0")" && pwd)/common.sh"
+source "$(cd "$(dirname "$0")" && pwd)/common.sh" || exit
 [[ $# -gt 0 ]] || { echo "usage: ${0##*/} <xcodebuild arguments>" >&2; exit 2; }
 need_tool xcbeautify || exit 1
 
@@ -87,7 +87,7 @@ if [[ $testing == 1 && "$destination" == *"platform=iOS Simulator"* ]]; then
     fi
 fi
 
-SLOT_LABEL="xcb.sh in $(basename "$(git rev-parse --show-toplevel 2> /dev/null || pwd)")" take_slot 9 xcodebuild "${IOS_SIM_BUILD_WAIT:-3600}" || exit 75
+SLOT_LABEL="xcb.sh in $(basename "$(git rev-parse --show-toplevel 2> /dev/null || pwd)")" take_slot 9 xcodebuild "$IOS_SIM_BUILD_WAIT" || exit 75
 echo "Building with the build slot. Full log: $log" >&2
 xcodebuild "${args[@]}" "${extra[@]}" 9>&- 2>&1 | tee "$log" 9>&- | "${filter[@]}" 9>&-
 status=${PIPESTATUS[0]}

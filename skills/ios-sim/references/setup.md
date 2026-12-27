@@ -10,7 +10,16 @@ A helper that needs a missing tool stops and prints the command for it. simslim 
 
 ## Settings
 
-Put this Mac's settings in `~/.config/ios-sim/config`, one `NAME=value` per line. Values are literal, so write full paths. An environment variable of the same name wins.
+Put this Mac's settings in `~/.config/ios-sim/config`, one `NAME=value` per line. Values are literal: no quotes, and only a leading `~/` is expanded. An environment variable of the same name wins. A helper stops on a value it cannot use.
+
+For example, a Mac with 64 GB of memory might use:
+
+```
+IOS_SIM_POOL_SIZE=8
+IOS_SIM_CAP=5
+IOS_SIM_RESERVE_MB=8192
+IOS_SIM_PROFILE=~/.config/ios-sim/profile.json
+```
 
 | Name | Default | Meaning |
 | --- | --- | --- |
@@ -24,7 +33,7 @@ Put this Mac's settings in `~/.config/ios-sim/config`, one `NAME=value` per line
 | `IOS_SIM_POOL_SIZE` | `4` | Most simulators in the pool, of all kinds, yours included |
 | `IOS_SIM_IPHONE`, `IOS_SIM_IPAD` | `iPhone 17`, `iPad Pro 13-inch (M5)` | Device types it creates |
 | `IOS_SIM_SLIM` | `1` | `0` keeps simulators stock |
-| `IOS_SIM_PROFILE` | `scripts/simslim-profile.json` | Which services slimming keeps |
+| `IOS_SIM_PROFILE` | `scripts/simslim-profile.json` | Which services slimming keeps, as `{"name": "mine", "except": ["store", "photos"]}` |
 | `IOS_SIM_BUILD_ROOT` | none | One folder outside checkouts that `-derivedDataPath` may use |
 
 If the Mac still runs an older copy of these helpers, point `IOS_SIM_HOME` at its folder so that both use the same locks. The older copy ignores reservations, so replace it soon.

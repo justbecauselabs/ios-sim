@@ -307,6 +307,51 @@ class IosSimTests(unittest.TestCase):
         self.assertEqual(self.run_script("sim-pool.sh", "reserve", cwd=self.root).returncode, 1)
         self.assertEqual(self.calls(), [])
 
+    def test_every_limit_can_be_set_in_the_config_file(self):
+        config = self.root / ".config/ios-sim/config"
+        config.parent.mkdir(parents=True)
+        for name in ("IOS_SIM_WAIT", "IOS_SIM_SLIM"):
+            del self.env[name]
+        profile = self.root / "mine.json"
+        profile.write_text("{}")
+        names = ("POOL_SIZE", "CAP", "NEED_MB", "RESERVE_MB", "WAIT", "BUILD_WAIT", "IDLE_MINUTES", "LEASE_MINUTES", "SLIM")
+        config.write_text("".join(f"IOS_SIM_{name}=7{n}\n" for n, name in enumerate(names)) + "IOS_SIM_PROFILE=~/mine.json\n")
+        show = 'source "$1"; for n in "${@:2}"; do n=IOS_SIM_$n; echo "${!n}"; done'
+        result = subprocess.run(["/bin/bash", "-c", show, "-", str(SCRIPTS / "common.sh"), *names, "PROFILE"],
+                                env=self.env, capture_output=True, text=True)
+        self.assertEqual(result.stdout.split(), [f"7{n}" for n in range(len(names))] + [str(profile)], result.stderr)
+        for name in names[:-1]:
+            self.assertRegex((SCRIPTS.parent / "references/setup.md").read_text(), rf"`IOS_SIM_{name}`")
+
+    def test_limits_decide_what_happens(self):
+        self.devices(("A", "A", "Booted"), ("B", "B", "Shutdown"))
+        one = self.run_script("sim-boot.sh", "B", IOS_SIM_CAP="1")
+        self.assertIn("1 of 1 simulators are booted", one.stderr)
+        for setting in ("IOS_SIM_NEED_MB", "IOS_SIM_RESERVE_MB"):
+            self.assertIn("MB of memory is free", self.run_script("sim-boot.sh", "B", **{setting: "50000"}).stderr)
+        self.assertEqual(self.calls(), [])
+        self.pool("A")
+        self.devices(("A", "A", "Shutdown"))
+        self.reserve("one")
+        self.unused_for("A", 5)
+        self.assertEqual(self.reserve("two").returncode, 75)
+        self.assertEqual(self.reserve("two", IOS_SIM_LEASE_MINUTES="4").returncode, 0)
+        self.devices(("A", "A", "Booted"))
+        self.unused_for("A", 5)
+        self.run_script("sim-sweep.sh")
+        self.assertEqual(self.calls(), [])
+        self.run_script("sim-sweep.sh", IOS_SIM_IDLE_MINUTES="4")
+        self.assertEqual(self.calls(), [f"shutdown {udid('A')}"])
+
+    def test_a_bad_setting_stops_every_helper(self):
+        self.devices(("A", "A", "Shutdown"))
+        for args in (("sim-boot.sh", "A"), ("sim-pool.sh", "reserve"), ("sim-sweep.sh",), ("sim-ui.sh", "shot"), ("xcb.sh", "build")):
+            for bad in ({"IOS_SIM_CAP": "four"}, {"IOS_SIM_PROFILE": "/nowhere.json"}):
+                result = self.run_script(*args, **bad)
+                self.assertEqual((result.returncode, result.stdout), (64, ""), (args, bad))
+                self.assertIn(next(iter(bad)), result.stderr)
+        self.assertEqual(self.calls(), [])
+
     def test_the_config_file_sets_what_the_environment_does_not(self):
         config = self.root / ".config/ios-sim/config"
         config.parent.mkdir(parents=True)

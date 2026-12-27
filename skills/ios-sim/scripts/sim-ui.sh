@@ -10,7 +10,7 @@
 # It uses SIM_DEVICE (a UDID or name), or else reserves one from the pool (SIM_KIND: iphone or ipad), and boots it through
 # sim-boot.sh. Every step exits non-zero when it did not work. Run sim_done when finished: others may be waiting.
 if [[ -z "${BASH_VERSION:-}" ]]; then echo "sim-ui.sh is bash: run it as a command instead of sourcing it from another shell." >&2; return 1; fi
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh" || { [[ "${BASH_SOURCE[0]}" == "$0" ]] && exit 64; return 64; }
 # A failure stops here: exit when run, return when sourced.
 _sim_setup() {
     need_tool axe || return 1

@@ -55,8 +55,8 @@ pool_count() {
     local id
     for id in $(pool_rows | cut -d' ' -f1); do field "$id" 1; done | wc -l
 }
-pool_size="${IOS_SIM_POOL_SIZE:-4}"
-default_device() { if [[ "$1" == ipad ]]; then echo "${IOS_SIM_IPAD:-iPad Pro 13-inch (M5)}"; else echo "${IOS_SIM_IPHONE:-iPhone 17}"; fi; }
+pool_size="$IOS_SIM_POOL_SIZE"
+default_device() { if [[ "$1" == ipad ]]; then echo "$IOS_SIM_IPAD"; else echo "$IOS_SIM_IPHONE"; fi; }
 
 # Prints a simulator of kind $1, or the one with UDID $1, for this owner, or fails when there is none now. The caller holds the pool slot.
 pick() {
@@ -84,7 +84,7 @@ pick() {
     busy="$(busy_simulators)" || true
     for id in $ids; do
         [[ -n "$(field "$id" 2)" && -n "$(sim_holder "$id")" ]] || continue
-        sim_idle "$id" "$(field "$id" 4)" "${IOS_SIM_LEASE_MINUTES:-30}" "$busy" || continue
+        sim_idle "$id" "$(field "$id" 4)" "$IOS_SIM_LEASE_MINUTES" "$busy" || continue
         [[ "$(field "$id" 2)" == Shutdown ]] || xcrun simctl shutdown "$id" 6>&- || continue
         echo "Took over $(field "$id" 3) ($id), which was $(describe_holder "$id") and unused." >&2
         give "$id"; return 0
@@ -103,7 +103,7 @@ list() {
 reserve() {
     local kind="$1" deadline next_note=0 status udid
     owner="$(sim_owner)" || exit 1
-    deadline=$(( $(date +%s) + ${IOS_SIM_WAIT:-1200} ))
+    deadline=$(( $(date +%s) + IOS_SIM_WAIT ))
     while :; do
         SLOT_LABEL="sim-pool.sh reserve" take_slot 6 pool 60 || exit 75
         read_rows
