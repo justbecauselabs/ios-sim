@@ -38,7 +38,7 @@ You need an Apple silicon Mac with Xcode and [Homebrew](https://brew.sh).
 
 ```sh
 brew install jq xcbeautify cameroncooke/axe/axe mobai-app/tap/simslim
-git clone https://github.com/justbecauselabs/ios-utils ios-sim
+git clone https://github.com/justbecauselabs/ios-sim
 cd ios-sim
 ./scripts/link-skills.sh
 ```
