@@ -90,7 +90,7 @@ change the pool:
 ```sh
 $S/sim-pool.sh list
 $S/sim-pool.sh delete <UDID>
-$S/sim-pool.sh add --device "iPhone 17 Pro" --keep icloud,web
+$S/sim-pool.sh add --device "iPhone 17 Pro" --keep health,pim
 ```
 
 The pool never grows past its maximum size. `delete` refuses a simulator that
@@ -110,10 +110,18 @@ $S/xcb.sh -workspace App.xcworkspace -scheme App \
 ### Slimming
 
 [simslim](https://github.com/MobAI-App/simslim) turns off background services
-inside the simulator, and they stay off until you undo it. Its authors measured
-one simulator going from 4.0 GB of memory to 0.9 GB, and from 258 processes to 70,
-on a 16 GB M1 Pro.
+inside the simulator, and they stay off until you undo it. We measured an iPhone 17
+simulator before and after:
 
+| | Stock | Slim |
+| --- | --- | --- |
+| Memory | 3.9 GB | 1.3 GB |
+| Processes | about 300 | 106 |
+
+<sub>iOS 27.2 on an M5 MacBook with 32 GB, simslim 0.16.0. Measured with
+`simslim measure`, 2 minutes after opening Settings.</sub>
+
+App Store, push, photo, iCloud, keychain sync and universal link services stay on.
 Some iOS features don't work on a slim simulator. [The setup guide](skills/ios-sim/references/setup.md#slimming)
 lists them and shows how to keep the ones your app needs.
 
