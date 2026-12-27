@@ -336,6 +336,74 @@ class IosSimTests(unittest.TestCase):
         self.addCleanup(using.kill)
         self.assertEqual(self.reserve("three", udid("A")).returncode, 75)
 
+    # Old simulators
+
+    def old_simulators(self):
+        """A is in the pool, B booted, C reserved, D old, E old without its runtime, F recent, 0 never used."""
+        ages = {"A": 400, "B": 400, "C": 400, "D": 100, "E": 200, "F": 1, "0": None}
+        rows = []
+        for n, (letter, age) in enumerate(ages.items()):
+            data = self.root / "data" / letter
+            data.mkdir(parents=True, exist_ok=True)
+            row = {"udid": udid(letter), "name": f"Phone {letter}", "state": "Booted" if letter == "B" else "Shutdown",
+                   "isAvailable": letter != "E", "dataPathSize": (n + 1) * 1048576, "dataPath": str(data)}
+            if age is not None:
+                row["lastUsedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - age * 86400))
+            rows.append(row)
+        (self.root / "devices.json").write_text(json.dumps(rows))
+        self.pool("A")
+        (self.home / "reservations").mkdir(exist_ok=True)
+        (self.home / "reservations" / udid("C")).write_text("someone\n")
+
+    def cleaned(self, *args: str, **env: str):
+        result = self.run_script("sim-clean.sh", *args, **env)
+        return result, [line.split()[0][0] for line in result.stdout.splitlines() if "MB" in line]
+
+    def test_clean_lists_simulators_outside_the_pool_and_deletes_nothing(self):
+        self.old_simulators()
+        result, listed = self.cleaned()
+        self.assertEqual((result.returncode, listed), (0, list("0FEDCB")), result.stderr)
+        for text in ("[kept: booted]", "[kept: reserved by someone]", "(not installed)", "never"):
+            self.assertIn(text, result.stdout)
+        self.assertIn("4 can be deleted, 22 MB in all", result.stderr)
+        self.assertEqual(self.cleaned("--unused-days", "90")[1], list("EDCB"))
+        self.assertEqual(self.cleaned("--unavailable")[1], ["E"])
+        self.assertEqual(self.cleaned("--unavailable", "--unused-days", "300")[1], [])
+        old = time.time() - 500 * 86400
+        os.utime(self.root / "data/0", (old, old))
+        self.assertEqual(self.cleaned("--unused-days", "90")[1], list("0EDCB"))
+        self.assertEqual(self.calls(), [])
+
+    def test_clean_deletes_only_what_was_picked_and_nothing_in_use(self):
+        self.old_simulators()
+        result, _ = self.cleaned("--delete", *(udid(letter) for letter in "ABCD9"))
+        self.assertEqual((result.returncode, result.stdout), (1, f"Deleted Phone D ({udid('D')}).\n"))
+        self.assertEqual(self.calls(), [f"delete {udid('D')}"])
+        for text in ("it is in the pool", "booted", "reserved by someone", "no such simulator"):
+            self.assertIn(text, result.stderr)
+        using = subprocess.Popen(["/bin/bash", "-c", "sleep 30; :", udid("E")])
+        self.addCleanup(using.wait)
+        self.addCleanup(using.kill)
+        self.assertIn("in use", self.cleaned("--delete", udid("E"))[0].stderr)
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_clean_deletes_what_a_filter_matches(self):
+        self.old_simulators()
+        self.assertEqual(self.cleaned("--delete")[0].returncode, 2)
+        self.assertEqual(self.cleaned("--unused-days", "0", "--delete")[0].returncode, 2)
+        self.assertEqual(self.cleaned("--unavailable", "--delete", udid("D"))[0].returncode, 2)
+        self.assertEqual(self.calls(), [])
+        result, _ = self.cleaned("--unused-days", "90", "--delete")
+        self.assertEqual((result.returncode, self.calls()), (0, [f"delete {udid('E')}", f"delete {udid('D')}"]), result.stderr)
+        self.assertIn(f"Deleted Phone E ({udid('E')})", result.stdout)
+        self.assertEqual(self.cleaned("--unused-days", "90", "--delete")[0].returncode, 0)
+        self.assertEqual(len(self.calls()), 2)
+
+    def test_clean_refuses_when_the_list_cannot_be_read(self):
+        (self.root / "devices.json").unlink()
+        for args in ((), ("--delete", udid("A"))):
+            self.assertEqual(self.cleaned(*args)[0].returncode, 75)
+
     def test_limits_decide_what_happens(self):
         self.devices(("A", "A", "Booted"), ("B", "B", "Shutdown"))
         one = self.run_script("sim-boot.sh", "B", IOS_SIM_CAP="1")
@@ -358,7 +426,7 @@ class IosSimTests(unittest.TestCase):
 
     def test_a_bad_setting_stops_every_helper(self):
         self.devices(("A", "A", "Shutdown"))
-        for args in (("sim-boot.sh", "A"), ("sim-pool.sh", "reserve"), ("sim-sweep.sh",), ("sim-ui.sh", "shot"), ("xcb.sh", "build")):
+        for args in (("sim-boot.sh", "A"), ("sim-pool.sh", "reserve"), ("sim-sweep.sh",), ("sim-clean.sh",), ("sim-ui.sh", "shot"), ("xcb.sh", "build")):
             for bad in ({"IOS_SIM_CAP": "four"}, {"IOS_SIM_PROFILE": "/nowhere.json"}):
                 result = self.run_script(*args, **bad)
                 self.assertEqual((result.returncode, result.stdout), (64, ""), (args, bad))
