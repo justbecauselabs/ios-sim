@@ -9,7 +9,7 @@ Many agents share one Mac. These helpers keep them from driving the same simulat
 
 - **A small shared pool.** Nobody owns a simulator. You reserve one, it is yours alone until you free it, and the next agent gets it.
 - **Limits.** One `xcodebuild` at a time, and at most two booted simulators, fewer when memory is short, across every repository.
-- **Slimming.** Pool simulators run without background services such as Siri and Spotlight: about 1.3 GB each instead of 3.9.
+- **Slimming.** Pool simulators run without background services such as Siri and Spotlight: about 1.3 GB each instead of 3.2 or more.
 
 They only work if everyone uses them, so never go around them.
 
