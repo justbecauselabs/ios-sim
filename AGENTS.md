@@ -65,3 +65,5 @@ Change these in the same pull request:
 - the README's settings table, commands and boot diagram
 - the numbers in `assets/pool.svg` and `assets/lifecycle.svg`. Their labels are
   plain text, so edit them by hand.
+- the README's "What it saves" table and `assets/slimming.svg`, when the slimming
+  profile changes. Measure again on a real Mac first.

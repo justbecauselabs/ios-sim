@@ -19,6 +19,19 @@ uses it, and frees it for the next one. It is a set of bash scripts, plus an
 - **Helpers for common jobs.** Install, launch, tap, type, take a screenshot, open
   a link, grant a permission, send a push, read logs.
 
+## What it saves
+
+<img src="assets/slimming.svg" alt="Before and after slimming. One simulator goes from 3.9 GB of memory to 1.3 GB, and from about 300 processes to 106. Four simulators would go from 15.6 GB to 5.2 GB." width="100%">
+
+| One iPhone 17 simulator | Before | After |
+| --- | --- | --- |
+| Memory | 3.9 GB | 1.3 GB |
+| Processes | about 300 | 106 |
+
+<sub>Measured on an M5 MacBook with 32 GB, iOS 27.2 and simslim 0.16.0, with
+`simslim measure` 2 minutes after opening Settings. The totals for several
+simulators multiply the result for one.</sub>
+
 ## Quick start
 
 You need an Apple silicon Mac with Xcode and [Homebrew](https://brew.sh).
@@ -110,16 +123,7 @@ $S/xcb.sh -workspace App.xcworkspace -scheme App \
 ### Slimming
 
 [simslim](https://github.com/MobAI-App/simslim) turns off background services
-inside the simulator, and they stay off until you undo it. We measured an iPhone 17
-simulator before and after:
-
-| | Stock | Slim |
-| --- | --- | --- |
-| Memory | 3.9 GB | 1.3 GB |
-| Processes | about 300 | 106 |
-
-<sub>iOS 27.2 on an M5 MacBook with 32 GB, simslim 0.16.0. Measured with
-`simslim measure`, 2 minutes after opening Settings.</sub>
+inside the simulator, and they stay off until you undo it.
 
 App Store, push, photo, iCloud, keychain sync and universal link services stay on.
 Some iOS features don't work on a slim simulator. [The setup guide](skills/ios-sim/references/setup.md#slimming)
