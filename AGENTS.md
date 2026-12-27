@@ -1,4 +1,4 @@
-# Working on ios-utils
+# Working on ios-sim
 
 This file is for changing this repository. To use a simulator, read
 [the ios-sim skill](skills/ios-sim/SKILL.md) instead.
@@ -19,7 +19,7 @@ or using up its CPU and memory. Judge a change by that.
   - `xcb.sh` runs `xcodebuild`, one build at a time.
 - `scripts/link-skills.sh` links the skills into an agent's skills folders.
 - `tests/` holds the tests.
-- `assets/` holds the logo, banner and diagrams for the README.
+- `assets/` holds the logo, banner, diagrams and chart for the README.
 
 ## Test
 
@@ -63,7 +63,7 @@ Change these in the same pull request:
 - the comment at the top of the script
 - `SKILL.md`, and the reference file that covers it
 - the README's settings table, commands and boot diagram
-- the numbers in `assets/pool.svg` and `assets/lifecycle.svg`. Their labels are
+- the numbers in `assets/how-it-works.svg` and `assets/lifecycle.svg`. Their labels are
   plain text, so edit them by hand.
 - the README's "What it saves" table and `assets/slimming.svg`, when the slimming
   profile changes. Measure again on a real Mac first.
