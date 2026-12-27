@@ -42,6 +42,7 @@ except BlockingIOError: sys.exit(75)
 """
 AXE = """#!/bin/bash
 echo "$*" >> "$STUB_ROOT/axe"
+[[ $1 != describe-ui ]] || cat "$STUB_ROOT/screen"
 [[ "$*" != *missing* ]]
 """
 XCODEBUILD = """#!/bin/bash
@@ -261,6 +262,21 @@ class IosSimTests(unittest.TestCase):
         self.assertEqual((missing.returncode, missing.stderr.strip()), (1, "MISSING id missing"))
         self.assertEqual(self.run_script("sim-ui.sh", "launch_app", SIM_DEVICE="One").returncode, 2)
         self.assertEqual(self.run_script("sim-ui.sh", "rm", SIM_DEVICE="One").returncode, 2)
+
+    def test_on_screen_typing_reports_text_that_did_not_arrive(self):
+        self.devices(("A", "One", "Booted"))
+        keys = [{"AXLabel": k, "frame": {"x": 0, "y": 700, "width": 9, "height": 9}} for k in "hi"]
+        tip = {"AXLabel": "Speed up your typing by sliding your finger"}
+        (self.root / "screen").write_text(json.dumps([*keys, tip, {"AXValue": ""}]))
+        covered = self.run_script("sim-ui.sh", "soft_type", "hi", SIM_DEVICE="One")
+        self.assertEqual(covered.returncode, 1)
+        self.assertIn("MISTYPED", covered.stderr)
+        self.assertIn("tap --label Continue", (self.root / "axe").read_text())
+        (self.root / "screen").write_text(json.dumps([*keys, {"AXValue": "Hi"}]))
+        (self.root / "axe").unlink()
+        self.assertEqual(self.run_script("sim-ui.sh", "soft_type", "hi", SIM_DEVICE="One").returncode, 0)
+        self.assertNotIn("Continue", (self.root / "axe").read_text())
+        self.assertEqual(self.run_script("sim-ui.sh", "type_text", "hi", SIM_DEVICE="One").returncode, 1)
 
     def test_finishing_does_not_boot(self):
         self.devices(("A", "One", "Shutdown"))

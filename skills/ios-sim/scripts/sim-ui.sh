@@ -32,25 +32,31 @@ shot() { mkdir -p "$SIM_OUT" && xcrun simctl io "$(sim_udid)" screenshot "$SIM_O
 tap_id() { axe tap --id "$1" --udid "$(sim_udid)" --wait-timeout 8 --post-delay 1 > /dev/null 2>&1 || { echo "MISSING id $1" >&2; return 1; }; }
 tap_label() { axe tap --label "$1" --udid "$(sim_udid)" --wait-timeout 8 --post-delay 1 > /dev/null 2>&1 || { echo "MISSING label $1" >&2; return 1; }; }
 tap_xy() { axe tap -x "$1" -y "$2" --udid "$(sim_udid)" --post-delay 1 > /dev/null 2>&1; }
-# Types into the focused field, then checks that some field holds exactly what was typed and says so when none does.
-# A simulator can be left with Shift held down: every later key then arrives shifted ("HELLO< WORLD?") and pressing
-# Shift again does not release it. It survives relaunching the app. reset_keyboard clears it. A secure field, or text
-# that autocorrection rewrites, also reports MISTYPED, since the tree does not hold what was typed.
-type_text() {
-    printf '%s' "$1" | axe type --stdin --udid "$(sim_udid)" > /dev/null 2>&1
-    # AXe 2.2 returns once the keys are sent; iOS may still be inserting a long text, so poll for up to 8 s.
+# Waits up to 8 seconds for some field to hold the text $1, ignoring case when $2 is given. AXe returns once the keys are
+# sent, while iOS may still be inserting them.
+_field_holds() {
     local tries
     for tries in {1..16}; do
         sleep 0.5
-        screen | TYPED="$1" python3 -I -c 'import json, os, sys
+        screen | TYPED="$1" FOLD="${2:-}" python3 -I -c 'import json, os, sys
+fold = str.lower if os.environ["FOLD"] else str
 def values(node):
     if isinstance(node, list):
         for child in node: yield from values(child)
     elif isinstance(node, dict):
         yield str(node.get("AXValue") or "")
         yield from values(node.get("children") or [])
-sys.exit(0 if any(os.environ["TYPED"] in value for value in values(json.load(sys.stdin))) else 1)' 2>/dev/null && return 0
+sys.exit(0 if any(fold(os.environ["TYPED"]) in fold(value) for value in values(json.load(sys.stdin))) else 1)' 2> /dev/null && return 0
     done
+    return 1
+}
+# Types into the focused field, then checks that some field holds exactly what was typed and says so when none does.
+# A simulator can be left with Shift held down: every later key then arrives shifted ("HELLO< WORLD?") and pressing
+# Shift again does not release it. It survives relaunching the app. reset_keyboard clears it. A secure field, or text
+# that autocorrection rewrites, also reports MISTYPED, since the tree does not hold what was typed.
+type_text() {
+    printf '%s' "$1" | axe type --stdin --udid "$(sim_udid)" > /dev/null 2>&1
+    _field_holds "$1" && return 0
     echo "MISTYPED: no field holds '$1'. If the text arrived shifted, run reset_keyboard and launch the app again." >&2
     return 1
 }
@@ -65,6 +71,9 @@ soft_keyboard() {
     case "$1" in on) "$tool" "$(sim_udid)" off ;; off) "$tool" "$(sim_udid)" on ;; *) echo "usage: soft_keyboard on|off" >&2; return 2 ;; esac
 }
 soft_type() {
+    # The first keyboard on a new simulator is covered by a tip about sliding to type. Its keys stay in the tree, but
+    # taps on them type nothing.
+    if screen | grep -q "Speed up your typing"; then axe tap --label Continue --udid "$(sim_udid)" --post-delay 1 > /dev/null 2>&1; fi
     screen | TYPED="$1" UDID="$(sim_udid)" python3 -I -c 'import json, os, subprocess, sys
 keys = {}
 def walk(node):
@@ -84,7 +93,10 @@ if missing: sys.exit("NO KEY for " + "".join(missing) + ": run soft_keyboard on 
 for typed, c in enumerate(text):
     x, y = keys["space" if c == " " else c.lower()]
     tap = subprocess.run(["axe", "tap", "-x", str(int(x)), "-y", str(int(y)), "--udid", os.environ["UDID"]], capture_output=True, text=True)
-    if tap.returncode != 0: sys.exit("TAP FAILED after " + repr(text[:typed]) + ": " + (tap.stderr or tap.stdout).strip())'
+    if tap.returncode != 0: sys.exit("TAP FAILED after " + repr(text[:typed]) + ": " + (tap.stderr or tap.stdout).strip())' || return 1
+    _field_holds "$1" ignore-case && return 0
+    echo "MISTYPED: no field holds '$1'. Take a screenshot: something may cover the keyboard." >&2
+    return 1
 }
 # Restarts the simulator, which is the only thing that releases a stuck Shift key. The app has to be launched again after it.
 reset_keyboard() { xcrun simctl shutdown "$SIM_DEVICE"; /bin/bash "$SIM_SCRIPTS/sim-boot.sh" "$SIM_DEVICE" > /dev/null; }

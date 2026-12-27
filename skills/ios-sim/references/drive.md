@@ -11,7 +11,7 @@
 | `tap_xy <x> <y>`, `swipe <x1> <y1> <x2> <y2>` | Acts on coordinates. Start swipes mid-screen: one from the bottom edge goes to the home screen |
 | `scroll_to <id>` | Swipes up until the element shows, at most 10 times |
 | `type_text <text>` | Types with hardware key presses, then checks that a field holds the text |
-| `soft_keyboard on`, `soft_type <text>` | Shows the on-screen keyboard and taps its keys |
+| `soft_keyboard on`, `soft_type <text>` | Shows the on-screen keyboard; taps its keys, then checks that a field holds the text |
 | `reset_keyboard` | Restarts the simulator to release a stuck Shift key. Launch the app again after it |
 | `screen` | Prints the accessibility tree as JSON |
 | `shot <name>` | Saves a screenshot in `SIM_OUT` (default `$IOS_SIM_HOME/shots/<UDID>`) and prints its path |
@@ -23,7 +23,7 @@
 
 A simulator booted without the Simulator app counts a hardware keyboard as attached, so the on-screen one never shows and a layout bug behind it stays hidden. After each boot run `soft_keyboard on`, focus the field, then `soft_type "lowercase words"`. It taps letters and spaces only. Check that the keyboard is in the screenshot.
 
-`type_text` reports `MISTYPED` for a secure field and for text that autocorrection rewrites, because the tree does not hold what was typed.
+Both typing steps report `MISTYPED` for a secure field and for text that autocorrection rewrites, because the tree does not hold what was typed.
 
 ## AXe directly
 

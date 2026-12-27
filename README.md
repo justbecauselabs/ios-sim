@@ -8,13 +8,17 @@ Shared iOS tooling for people and agents working on one Mac.
 
 ## Install
 
-Each tool is an agent skill with its scripts beside it. Link it into your
-agent's skills folder, and `git pull` updates it:
+Each tool is an agent skill with its scripts beside it. Clone the repository
+once, then link its skills into `~/.agents/skills` and `~/.claude/skills`:
 
 ```sh
-git clone https://github.com/justbecauselabs/ios-utils
-ln -s "$PWD/ios-utils/skills/ios-sim" ~/.agents/skills/ios-sim
+./scripts/link-skills.sh --dry-run   # list what it would link and remove
+./scripts/link-skills.sh
 ```
+
+The links point at the checkout, so `git pull` updates them. The script removes
+its own links to skills that are gone, and never replaces a real folder or a link
+that points elsewhere. Pass directories as arguments to use those instead.
 
 The scripts also run on their own, from any path. [Setup](skills/ios-sim/references/setup.md)
 lists the tools to install and the settings.
