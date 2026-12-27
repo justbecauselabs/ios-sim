@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs the ios-sim helpers against a real simulator, with their state in a temporary folder. Creates one simulator and
-# deletes it at the end.
+# deletes it at the end. With simulators already booted, set IOS_SIM_CAP to one more than that, or it waits for room.
 set -euo pipefail
 S="$(cd "$(dirname "$0")/../skills/ios-sim/scripts" && pwd)"
 work="$(mktemp -d)"
@@ -14,7 +14,11 @@ cd "$work/repo"
 export SIM_OUT="${SIM_OUT:-$work/shots}"
 
 step "tools"; bash -c 'source "$1/common.sh"; for tool in jq axe simslim xcbeautify; do need_tool "$tool" || exit; done' _ "$S"
-step "reserve"; udid="$("$S/sim-pool.sh" reserve)"
+step "add"; udid="$("$S/sim-pool.sh" add iphone --keep health)"
+"$S/sim-pool.sh" list | grep "$udid.*keeps health"
+code=0; IOS_SIM_POOL_SIZE=1 IOS_SIM_OWNER=other "$S/sim-pool.sh" add || code=$?
+[[ $code == 1 ]]
+step "reserve"
 [[ "$("$S/sim-pool.sh" reserve)" == "$udid" ]]
 step "boot"; [[ "$("$S/sim-boot.sh" "$udid")" == "$udid" ]]
 step "slimmed"; bash -c 'source "$1/common.sh"; is_slim "$2"' _ "$S" "$udid"
@@ -43,4 +47,11 @@ step "sweep"; IOS_SIM_IDLE_MINUTES=0 "$S/sim-sweep.sh"
 step "free"; "$S/sim-boot.sh" "$udid"; "$S/sim-ui.sh" sim_done
 [[ "$(state)" == Shutdown ]]
 [[ "$(IOS_SIM_OWNER=other "$S/sim-pool.sh" reserve)" == "$udid" ]]
+step "delete"
+code=0; "$S/sim-pool.sh" delete "$udid" || code=$?
+[[ $code == 1 && "$(state)" == Shutdown ]]
+[[ "$(IOS_SIM_LEASE_MINUTES=0 "$S/sim-pool.sh" reserve "$udid")" == "$udid" ]]
+"$S/sim-pool.sh" delete "$udid"
+[[ -z "$(state)" ]]
+udid=""
 echo "smoke: OK"

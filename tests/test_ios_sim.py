@@ -323,6 +323,19 @@ class IosSimTests(unittest.TestCase):
         for name in names[:-1]:
             self.assertRegex((SCRIPTS.parent / "references/setup.md").read_text(), rf"`IOS_SIM_{name}`")
 
+    def test_an_unused_simulator_can_be_taken_over_by_udid(self):
+        self.devices(("A", "A", "Shutdown"))
+        self.pool("A")
+        self.reserve("one")
+        self.assertEqual(self.reserve("two", udid("A")).returncode, 75)
+        self.unused_for("A", 31)
+        self.assertEqual(self.reserve("two", udid("A")).stdout.strip(), udid("A"))
+        self.unused_for("A", 31)
+        using = subprocess.Popen(["/bin/bash", "-c", "sleep 30; :", udid("A")])
+        self.addCleanup(using.wait)
+        self.addCleanup(using.kill)
+        self.assertEqual(self.reserve("three", udid("A")).returncode, 75)
+
     def test_limits_decide_what_happens(self):
         self.devices(("A", "A", "Booted"), ("B", "B", "Shutdown"))
         one = self.run_script("sim-boot.sh", "B", IOS_SIM_CAP="1")
