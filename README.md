@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="ios-sim: run several coding agents on one Mac, each with its own iOS simulator" width="100%">
+  <img src="assets/banner.svg" alt="ios-sim: don't let agents hog your CPU. Reasonable iOS simulator management for coding agents. Three agents control four simulators on one Mac." width="100%">
 </p>
 
 Run several coding agents on one Mac, each with its own iOS simulator.
@@ -54,7 +54,10 @@ Then ask an agent to do something in your app's repository:
 
 ## How it works
 
-<img src="assets/pool.svg" alt="Three agents each hold one simulator. Two are booted, and the third agent waits to boot its own." width="100%">
+<img src="assets/how-it-works.svg" alt="Three agents each hold one simulator. Two are booted, and the third agent waits to boot its own." width="100%">
+
+Two simulators can be booted at once by default. To run more, like the four at the
+top of this page, raise `IOS_SIM_CAP` in [the settings](#settings).
 
 Simulators are shared across every repository on the Mac. An agent holds one until
 it frees it:
@@ -107,8 +110,9 @@ $S/sim-pool.sh delete <UDID>
 $S/sim-pool.sh add --device "iPhone 17 Pro" --keep health,pim
 ```
 
-When the pool is full, the agent deletes a free one first. `delete` refuses a simulator that
-another agent holds. It also refuses one that you put in the pool yourself.
+When the pool is full, the agent deletes a free one first. `delete` refuses a
+simulator that another agent holds. It also refuses one that you put in the pool
+yourself.
 
 ### Builds take turns
 
