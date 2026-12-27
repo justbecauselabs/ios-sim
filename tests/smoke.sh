@@ -1,0 +1,43 @@
+#!/bin/bash
+# Runs the ios-sim helpers against a real simulator, with their state in a temporary folder. Creates one simulator and
+# deletes it at the end.
+set -euo pipefail
+S="$(cd "$(dirname "$0")/../skills/ios-sim/scripts" && pwd)"
+work="$(mktemp -d)"
+export IOS_SIM_HOME="$work/state" IOS_SIM_CONFIG=/dev/null SIM_BUNDLE=com.apple.Preferences
+udid=""
+trap '[[ -z "$udid" ]] || { xcrun simctl shutdown "$udid" 2> /dev/null; xcrun simctl delete "$udid"; }; rm -rf "${work:?}"' EXIT
+step() { echo "== $*"; }
+
+git init -q "$work/repo"
+cd "$work/repo"
+export SIM_OUT="${SIM_OUT:-$work/shots}"
+
+step "tools"; for tool in axe simslim xcbeautify; do "$S/tool.sh" "$tool"; done
+step "create and slim"; udid="$("$S/task-simulator.sh" smoke)"
+[[ "$("$S/task-simulator.sh" smoke)" == "$udid" ]]
+step "boot"; [[ "$("$S/sim-boot.sh" "$udid")" == "$udid" ]]
+step "slimmed"; bash -c 'source "$1/common.sh"; is_slim "$2"' _ "$S" "$udid"
+step "launch"; "$S/sim-ui.sh" launch_app
+"$S/sim-ui.sh" tap_label General
+"$S/sim-ui.sh" app_alive
+"$S/sim-ui.sh" shot general
+if "$S/sim-ui.sh" tap_id no-such-element; then echo "tapping a missing element passed" >&2; exit 1; fi
+step "themes"; "$S/sim-ui.sh" appearance dark; "$S/sim-ui.sh" shot dark; "$S/sim-ui.sh" appearance light
+step "keyboard tool"; "$S/sim-ui.sh" soft_keyboard on; "$S/sim-ui.sh" soft_keyboard off
+step "slots"
+bash -c 'source "$1/common.sh"; take_slot 8 simulator-boot 0; touch "$2/held"; sleep 15' _ "$S" "$work" &
+until [[ -f "$work/held" ]]; do sleep 0.2; done
+code=0; bash -c 'source "$1/common.sh"; take_slot 8 simulator-boot 1' _ "$S" || code=$?
+[[ $code == 75 ]]
+wait
+step "build"; "$S/xcb.sh" -version
+code=0; "$S/xcb.sh" -derivedDataPath /tmp/outside build || code=$?
+[[ $code == 64 ]]
+step "sweep"; IOS_SIM_IDLE_MINUTES=0 "$S/sim-sweep.sh"
+[[ "$(xcrun simctl list -j devices | jq -r --arg id "$udid" '.devices[][] | select(.udid == $id).state')" == Shutdown ]]
+mv "$work/repo" "$work/moved"; cd "$work/moved"
+"$S/sim-sweep.sh"
+! xcrun simctl list devices | grep "$udid"
+udid=""
+echo "smoke: OK"

@@ -1,0 +1,28 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests
+      - run: command -v mise || brew install mise
+      - run: bash tests/smoke.sh
+        env:
+          # The runner has 7 GB of memory and nothing else to protect.
+          IOS_SIM_RESERVE_MB: 0
+          IOS_SIM_NEED_MB: 512
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+          SIM_OUT: ${{ runner.temp }}/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
