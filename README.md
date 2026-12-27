@@ -171,8 +171,20 @@ nothing blocks them.
   `sim-ui.sh`.
 - [AGENTS.md](AGENTS.md) is for working on this repository.
 
-Tapping and typing use [AXe](https://github.com/cameroncooke/AXe), and build output
-goes through [xcbeautify](https://github.com/cpisciotta/xcbeautify).
+## Credits
+
+`ios-sim` is built on these open source tools:
+
+- [AXe](https://github.com/cameroncooke/AXe) by Cameron Cooke drives the simulator.
+  Every tap, swipe and keystroke goes through it, and so does reading what is on
+  screen.
+- [simslim](https://github.com/MobAI-App/simslim) by MobAI turns off a simulator's
+  background services. All of the memory savings above come from it.
+- [xcbeautify](https://github.com/cpisciotta/xcbeautify) by cpisciotta turns
+  `xcodebuild` output into a short list of warnings and errors.
+
+You install them with Homebrew, and the scripts run them as separate programs. Each
+has its own license: AXe is GPL-3.0, and simslim and xcbeautify are MIT.
 
 ## License
 
