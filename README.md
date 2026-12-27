@@ -15,6 +15,8 @@ of each other's simulators and keep the Mac usable.
 - **Slim simulators.** Background services that most apps don't need are turned off.
 - **Helpers for agents.** Build, install, launch, tap, type, take screenshots, open
   links, send pushes and read logs.
+- **Cleanup for old simulators.** Ask your agent to clean up. It lists simulators
+  with their size and last use, and deletes the ones you choose.
 
 ## How it saves
 
