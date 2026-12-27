@@ -16,6 +16,7 @@ or using up its CPU and memory. Judge a change by that.
   - `sim-boot.sh` boots one when there is room, and slims it.
   - `sim-ui.sh` drives an app.
   - `sim-sweep.sh` shuts down idle simulators.
+  - `sim-clean.sh` lists simulators outside the pool, and deletes them when told to.
   - `xcb.sh` runs `xcodebuild`, one build at a time.
 - `scripts/link-skills.sh` links the skills into an agent's skills folders.
 - `tests/` holds the tests.

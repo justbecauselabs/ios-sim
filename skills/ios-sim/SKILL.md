@@ -60,6 +60,15 @@ $S/sim-pool.sh delete <UDID>
 - **Delete** a free one when the pool is full and you need another kind, or when it is broken. Pick the one others are least likely to need. You can't delete one another agent holds, or one a person put in the pool.
 - **A person may have to approve a new simulator** before you can use it. If a prompt could be waiting for them, say so instead of retrying, and use an existing one meanwhile if you can.
 
+### Clean up old simulators
+
+`$S/sim-clean.sh` lists the simulators outside the pool with their size and last use. `--unused-days 90` narrows the list to ones not used for 90 days, and `--unavailable` to ones whose iOS version is gone.
+
+`--delete` erases a simulator's apps and data for good, and it may be a person's. Use it only when your user asks for a cleanup, never on your own idea, even when the disk is full.
+
+- They said which ones, or gave a rule such as "unused for 90 days": run `$S/sim-clean.sh --delete <UDID>...` or `$S/sim-clean.sh --unused-days 90 --delete`, then report what it deleted and kept.
+- They only asked to clean up: show them the list and let them choose.
+
 ## Drive
 
 ```sh

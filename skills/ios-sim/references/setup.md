@@ -57,6 +57,19 @@ On an iPhone 17 simulator with iOS 27.2, slimming cut memory from about 3.2 GB t
 - `IOS_SIM_PROFILE` names a profile that keeps more, and `IOS_SIM_SLIM=0` in the config file turns slimming off on this Mac.
 - A simulator that is already slim keeps the services it has. To apply a changed profile, run `simslim off <udid>`; the next boot slims it again.
 
+## Old simulators
+
+`sim-clean.sh` lists the simulators outside the pool, largest first. It deletes only with `--delete`, and it never asks first:
+
+```sh
+sim-clean.sh --unused-days 90            # only ones not used for 90 days
+sim-clean.sh --unavailable               # only ones whose iOS version is not installed
+sim-clean.sh --delete <UDID> <UDID>      # delete exactly these
+sim-clean.sh --unused-days 90 --delete   # delete everything that filter matches
+```
+
+It keeps simulators that are in the pool, reserved, booted, or named by a running process. Deleting one erases its apps and data for good. A simulator may still have a use that `sim-clean.sh` can't see, so look at the list before you delete.
+
 ## Cleanup on a schedule
 
 `sim-boot.sh` runs `sim-sweep.sh` only when there is no room. To free memory sooner, have launchd run it every 5 minutes, with a `PATH` that has `jq`.

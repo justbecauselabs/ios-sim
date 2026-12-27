@@ -174,9 +174,9 @@ describe_holder() {
 }
 
 # The simulators a process outside them is using now: it names the UDID. Processes inside one run from
-# CoreSimulator/Devices/. Asking the pool about one is not using it, or `reserve UDID` would always find it in use.
+# CoreSimulator/Devices/. Asking sim-pool.sh or sim-clean.sh about one is not using it, or they would always find it in use.
 busy_simulators() {
-    ps -axo command= | grep -vE 'CoreSimulator/Devices/|sim-pool\.sh' | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | sort -u
+    ps -axo command= | grep -vE 'CoreSimulator/Devices/|sim-(pool|clean)\.sh' | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | sort -u
 }
 
 # Whether nothing has used simulator $1, last booted at $2, for $3 minutes. $4 is busy_simulators' answer.
