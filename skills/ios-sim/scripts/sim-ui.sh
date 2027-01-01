@@ -2,6 +2,7 @@
 # Drives an app on a simulator: tap, type, swipe, screenshot, read the screen. Run one step per call, or source it in
 # bash (not zsh) and call the functions:
 #
+#   sim-ui.sh --help    # show usage without reserving or booting a simulator
 #   export SIM_BUNDLE=com.example.app
 #   sim-ui.sh launch_app
 #   sim-ui.sh tap_id composer-input; sim-ui.sh type_text "Hello"; sim-ui.sh shot hello
@@ -25,9 +26,7 @@ sim_done() {
     elif in_pool "$SIM_DEVICE"; then /bin/bash "$SIM_SCRIPTS/sim-pool.sh" free "$SIM_DEVICE"
     else xcrun simctl shutdown "$SIM_DEVICE" 2> /dev/null || true; fi
 }
-if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then _sim_setup || return
-elif [[ "${1:-}" == sim_done ]]; then sim_done; exit
-else _sim_setup || exit; fi
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then _sim_setup || return; fi
 # Every helper names the simulator through sim_udid, which also marks it used for the idle rule.
 sim_udid() { touch_simulator "$SIM_DEVICE"; echo "$SIM_DEVICE"; }
 # Installs a built .app over any copy already there, keeping its data.
@@ -141,9 +140,17 @@ app_logs() { xcrun simctl spawn "$(sim_udid)" log show --style compact --last "$
 crash_reports() { find "$HOME/Library/Logs/DiagnosticReports" -name "$1*" 2> /dev/null | sort; }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    usage='usage: sim-ui.sh <step> [args...]
+Run a step such as screen, tap_id <id> or shot <name>. Use sim_done to release the simulator.
+See references/drive.md for all steps.'
     case "${1:-}" in
+        -h | --help) echo "$usage" ;;
+        sim_done) sim_done ;;
         install_app | uninstall_app | open_url | grant | push | app_logs | launch_app | shot | tap_id | tap_label | tap_xy | type_text | soft_keyboard | soft_type | reset_keyboard | \
-            swipe | screen | scroll_to | appearance | app_alive | crash_reports | sim_udid) "$@" ;;
-        *) echo "Unknown step: ${1:-}" >&2; exit 2 ;;
+            swipe | screen | scroll_to | appearance | app_alive | crash_reports | sim_udid) _sim_setup || exit; "$@" ;;
+        *)
+            if [[ -n "${1:-}" ]]; then echo "Unknown step: $1" >&2; fi
+            echo "$usage" >&2
+            exit 2 ;;
     esac
 fi

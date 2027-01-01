@@ -71,6 +71,8 @@ $S/sim-pool.sh delete <UDID>
 
 ## Drive
 
+Run `$S/sim-ui.sh --help` for usage without reserving or booting a simulator.
+
 ```sh
 export SIM_BUNDLE=com.example.app
 $S/sim-ui.sh install_app build/iOS/Build/Products/Debug-iphonesimulator/App.app
