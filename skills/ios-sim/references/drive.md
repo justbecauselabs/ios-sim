@@ -2,6 +2,8 @@
 
 ## Steps
 
+`sim-ui.sh --help` and `-h` print usage. A missing or unknown step exits with status 2. None of these reserve or boot a simulator.
+
 `sim-ui.sh <step>` runs one step on the simulator you hold, reserving and booting one first if needed. `SIM_KIND=ipad` asks for an iPad, and `SIM_DEVICE` names a simulator yourself. To run many, source it in bash and call the steps as functions. It does not work sourced from zsh.
 
 | Step | What it does |

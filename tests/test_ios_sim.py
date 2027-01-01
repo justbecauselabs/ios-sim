@@ -538,6 +538,21 @@ class IosSimTests(unittest.TestCase):
         self.assertNotIn("Continue", (self.root / "axe").read_text())
         self.assertEqual(self.run_script("sim-ui.sh", "type_text", "hi", SIM_DEVICE="One").returncode, 1)
 
+    def test_help_and_invalid_steps_leave_the_pool_alone(self):
+        self.devices(("A", "One", "Shutdown"))
+        self.pool("A")
+        for args in [("--help",), ("-h",), (), ("not-a-step",)]:
+            with self.subTest(args=args):
+                result = self.run_script("sim-ui.sh", *args)
+                self.assertEqual(self.calls(), [])
+                self.assertIsNone(self.holder("A"))
+                if args in [("--help",), ("-h",)]:
+                    self.assertEqual(result.returncode, 0)
+                    self.assertIn("usage: sim-ui.sh", result.stdout)
+                else:
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("usage: sim-ui.sh", result.stderr)
+
     def test_a_first_step_reserves_and_boots_and_sim_done_frees(self):
         self.devices(("A", "A", "Shutdown"))
         self.pool("A")
